@@ -19,27 +19,53 @@ namespace ChalkLess
         private Vector2 scroll;
         private Camera workspaceCamera;
         private int visibleStep = int.MinValue;
+        private const int SelectGarment = -2;
+        private const int EnterMeasurements = -1;
+        private static readonly string[] MeasurementNames = { "Neck", "Shoulder", "Chest", "Top length", "Sleeve length", "Round sleeve", "Hip" };
+        private static readonly int[] Defaults = { 40, 46, 100, 70, 25, 36, 104 };
+        private static readonly int[] Minimums = { 28, 30, 70, 45, 10, 22, 70 };
+        private static readonly int[] Maximums = { 60, 64, 150, 76, 60, 56, 150 };
+        private readonly string[] measurements = new string[Defaults.Length];
+        private string measurementError;
+        private string dimensions;
 
         private void OnGUI()
         {
             var panel = new Rect(12, 12, PanelWidth - 24, Mathf.Max(100, Screen.height - 24));
             GUILayout.BeginArea(panel, GUI.skin.box);
             GUILayout.Label("CHALKLESS  /  WORKSPACE");
-            if (step < 0)
+            if (step == SelectGarment)
             {
                 GUILayout.Label("Choose a Garment");
                 scroll = GUILayout.BeginScrollView(scroll);
-                if (GUILayout.Button("Buba  |  Open cutting guide", GUILayout.Height(38))) step = 0;
+                if (GUILayout.Button("Buba  |  Enter measurements", GUILayout.Height(38))) step = EnterMeasurements;
                 for (int index = 1; index < Styles.Length; index++) GUILayout.Label(Styles[index] + "  ·  Planned");
+                GUILayout.EndScrollView();
+            }
+            else if (step == EnterMeasurements)
+            {
+                GUILayout.Label("Buba / Measurements in cm");
+                scroll = GUILayout.BeginScrollView(scroll);
+                for (int index = 0; index < measurements.Length; index++)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(MeasurementNames[index]);
+                    measurements[index] = GUILayout.TextField(measurements[index], 3, GUILayout.Width(48));
+                    GUILayout.EndHorizontal();
+                }
+                if (!string.IsNullOrEmpty(measurementError)) GUILayout.Label(measurementError);
+                if (GUILayout.Button("Reset defaults")) ResetMeasurements();
+                if (GUILayout.Button("Preview cutting guide") && BuildMeasuredPattern()) step = 0;
+                if (GUILayout.Button("Back to garments")) step = SelectGarment;
                 GUILayout.EndScrollView();
             }
             else
             {
                 GUILayout.Label(step == Steps.Length ? "Buba guide complete" : $"Buba  /  {step + 1} of {Steps.Length}  /  {Steps[step]}");
-                if (step == 1) GUILayout.Label("Default draft: 105 × 70 cm before allowances.");
+                if (step == 1) GUILayout.Label(dimensions);
                 if (GUILayout.Button("Back")) step--;
                 if (step < Steps.Length && GUILayout.Button("Next")) step++;
-                if (GUILayout.Button("Choose another garment")) step = -1;
+                if (GUILayout.Button("Choose another garment")) step = SelectGarment;
             }
             GUILayout.EndArea();
         }
@@ -54,7 +80,7 @@ namespace ChalkLess
             }
             workspaceCamera = Camera.main;
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
-            DrawPattern();
+            ResetMeasurements();
         }
 
         private float PanelWidth => Mathf.Clamp(Screen.width * 0.32f, 160, 340);
@@ -90,9 +116,38 @@ namespace ChalkLess
             }
         }
 
-        private void DrawPattern()
+        private void ResetMeasurements()
         {
-            var draft = BubaRecipe.Cut();
+            for (int index = 0; index < measurements.Length; index++) measurements[index] = Defaults[index].ToString();
+            measurementError = null;
+        }
+
+        private bool BuildMeasuredPattern()
+        {
+            var values = new int[measurements.Length];
+            for (int index = 0; index < values.Length; index++)
+            {
+                if (int.TryParse(measurements[index], out values[index]) &&
+                    values[index] >= Minimums[index] && values[index] <= Maximums[index]) continue;
+                measurementError = $"{MeasurementNames[index]} must be {Minimums[index]}–{Maximums[index]} cm.";
+                return false;
+            }
+            var draft = BubaRecipe.Cut(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
+            dimensions = $"Cut layout: {draft.WidthCm:0.#} × {draft.LengthCm:0.#} cm";
+            if (draft.WidthCm > 150 || draft.LengthCm > 80)
+            {
+                measurementError = dimensions + ". This exceeds the 150 × 80 cm stand-in fabric.";
+                return false;
+            }
+            measurementError = null;
+            for (int index = patternGuides.childCount - 1; index >= 0; index--)
+            {
+                var oldGuide = patternGuides.GetChild(index);
+                oldGuide.gameObject.SetActive(false);
+                oldGuide.SetParent(null, false);
+                Destroy(oldGuide.gameObject);
+            }
+            visibleStep = int.MinValue;
             for (int index = 0; index < Steps.Length; index++)
             {
                 var group = new GameObject(Steps[index]).transform;
@@ -100,6 +155,7 @@ namespace ChalkLess
                 foreach (var path in draft.CutSteps[index]) AddPath(group, path, false, draft.WidthCm, draft.LengthCm);
                 foreach (var path in draft.StitchSteps[index]) AddPath(group, path, true, draft.WidthCm, draft.LengthCm);
             }
+            return true;
         }
 
         private void AddPath(Transform parent, (double X, double Y)[] points, bool stitch, double width, double length)
