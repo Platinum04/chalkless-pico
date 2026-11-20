@@ -18,14 +18,21 @@ namespace ChalkLess.Core
         public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps)
             Prepare(Point[][][] steps, double bodyWidth, double topLength, Point sleeveCenter, double bodyAllowance = 1.5)
         {
-            var paths = new Dictionary<(int Step, int Line), Edge[]>();
             double back = steps[0][1][0].Item1;
+            return PrepareOutline(steps, (step, line) => step == 4 ? sleeveCenter : (bodyWidth / 2 + line * back, topLength / 2),
+                (step, segment) => step == 2 ? 1 : step == 6 || (step == 4 && segment == 17) ? 3 : bodyAllowance);
+        }
+
+        internal static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps)
+            PrepareOutline(Point[][][] steps, Func<int, int, Point> centroid, Func<int, int, double> edgeAllowance)
+        {
+            var paths = new Dictionary<(int Step, int Line), Edge[]>();
             for (int step = 2; step < steps.Length; step++)
             for (int line = 0; line < steps[step].Length; line++)
             {
                 var points = steps[step][line];
                 bool closed = Same(points[0], points[points.Length - 1]);
-                Point center = step == 4 ? sleeveCenter : (bodyWidth / 2 + line * back, topLength / 2);
+                Point center = centroid(step, line);
                 double area = points.Zip(points.Skip(1), Cross).Sum();
                 paths[(step, line)] = points.Zip(points.Skip(1), (start, end) => (start, end))
                     .Select((pair, segment) =>
@@ -36,7 +43,7 @@ namespace ChalkLess.Core
                         Point normal = (delta.Item2 / length, -delta.Item1 / length);
                         var fromCenter = Subtract(Scale(Add(pair.start, pair.end), 0.5), center);
                         if (closed ? area < 0 : Dot(normal, fromCenter) < 0) normal = Scale(normal, -1);
-                        double allowance = step == 2 ? 1 : step == 6 || (step == 4 && segment == 17) ? 3 : bodyAllowance;
+                        double allowance = edgeAllowance(step, segment);
                         return new Edge { Start = pair.start, End = pair.end, Offset = Scale(normal, allowance), Allowance = allowance };
                     }).ToArray();
             }

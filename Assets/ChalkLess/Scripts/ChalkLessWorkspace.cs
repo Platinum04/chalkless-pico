@@ -1,99 +1,266 @@
+using System;
 using System.Linq;
 using ChalkLess.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Draft = System.ValueTuple<double, double, System.ValueTuple<double, double>[][][], System.ValueTuple<double, double>[][][], string>;
 
 namespace ChalkLess
 {
     public sealed class ChalkLessWorkspace : MonoBehaviour
     {
+        private sealed class GarmentDefinition
+        {
+            public string Name;
+            public string[] Steps;
+            public string[] Instructions;
+            public string[] Measurements;
+            public int[] Defaults;
+            public int[] Minimums;
+            public int[] Maximums;
+            public Func<int[], Draft> Cut;
+            public Func<int[], string> Validate = _ => null;
+            public bool SeparateLays;
+            public bool FoldWithPlacket;
+            public string FitCheck = "I have checked the sleeve fit";
+            public string Pieces;
+        }
+
+        private static readonly string[] KaftanSteps = { "Fold", "Measure", "Neckline", "Front placket", "Shoulder", "Sleeve", "Side seam", "Hem" };
+        private static readonly string[] KaftanInstructions = { "Place each body piece on the fold.", "Check the cut footprint and grain.",
+            "Cut the neckline.", "Cut the placket on the front only.", "Cut both shoulder edges.",
+            "Use a separate lay for two mirrored sleeves.", "Return to the body lay. Leave the specified slit open when sewing.", "Cut the ankle hem." };
+        private static readonly string[] KaftanMeasurements = { "Neck", "Shoulder", "Chest", "Hip", "Full length", "Sleeve length", "Round sleeve", "Side slit", "Neck placket", "Wrist" };
+        private const string KaftanPieces = "Pieces: front and back on the fold, plus two mirrored sleeves.";
+        private const string KaftanFitCheck = "I have reviewed placket, slit and sleeve fit";
+
+        private static readonly GarmentDefinition[] Garments =
+        {
+            new GarmentDefinition
+            {
+                Name = "Buba",
+                Steps = new[] { "Fold", "Measure", "Neckline", "Shoulder", "Sleeve", "Side seam", "Hem" },
+                Instructions = new[]
+                {
+                    "Fold the front and back separately. Align each fold with its guide.",
+                    "Check the two green guides for the overall cut width and length. Do not cut these guides.",
+                    "Cut the front and back necklines separately.",
+                    "Cut both shoulder seams along the solid guides.",
+                    "Cut the sleeve outline; prepare two mirrored sleeves.",
+                    "Cut both armholes and side seams.",
+                    "Cut both hems along the solid guides."
+                },
+                Measurements = new[] { "Neck", "Shoulder", "Chest", "Top length", "Sleeve length", "Round sleeve", "Hip" },
+                Defaults = new[] { 40, 46, 100, 70, 25, 36, 104 },
+                Minimums = new[] { 28, 30, 70, 45, 10, 22, 70 },
+                Maximums = new[] { 60, 64, 150, 76, 60, 56, 150 },
+                Cut = v => BubaRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
+                Pieces = "Pieces: front, back and two mirrored sleeves."
+            },
+            new GarmentDefinition
+            {
+                Name = "Wrap skirt",
+                Steps = new[] { "Fold", "Measure", "Waistband", "Waist and side edges", "Hem" },
+                Instructions = new[]
+                {
+                    "Align the fabric fold to the guide; the layout may be turned to fit.",
+                    "Check the two green dimension guides. Do not cut them.",
+                    "Cut the waistband along the solid outline, leaving the fold intact.",
+                    "Cut the waist and side edges. Leave the folded edge intact.",
+                    "Cut the skirt hem along the solid guide."
+                },
+                Measurements = new[] { "Waist", "Hip", "Skirt length", "Waistband width" },
+                Defaults = new[] { 72, 100, 100, 5 },
+                Minimums = new[] { 50, 70, 50, 3 },
+                Maximums = new[] { 120, 150, 120, 10 },
+                Cut = v => WrapSkirtRecipe.Cut(v[0], v[1], v[2], v[3]),
+                Pieces = "Pieces: skirt body and waistband."
+            },
+            new GarmentDefinition
+            {
+                Name = "Palazzo trousers",
+                Steps = new[] { "Prepare fabric", "Check layout", "Front leg", "Back leg", "Waistband" },
+                Instructions = new[]
+                {
+                    "Prepare separate lays for the front legs, back legs and waistband.",
+                    "Check the maximum footprint. Each piece is shown separately.",
+                    "Front leg: prepare two mirrored pieces. Keep the grain along the leg.",
+                    "Back leg: prepare two mirrored pieces on a separate lay.",
+                    "Waistband: cut one piece with the 3 cm closure overlap included in the draft."
+                },
+                Measurements = new[] { "Waist", "Hip", "Rise", "Outseam", "Hem circumference" },
+                Defaults = new[] { 70, 98, 27, 104, 80 },
+                Minimums = new[] { 56, 76, 20, 70, 50 },
+                Maximums = new[] { 130, 150, 36, 115, 120 },
+                Cut = v => PalazzoRecipe.Cut(v[0], v[1], v[2], v[3], v[4]),
+                SeparateLays = true,
+                Pieces = "Pieces: two fronts, two backs and one waistband."
+            },
+            new GarmentDefinition
+            {
+                Name = "Joggers",
+                Steps = new[] { "Prepare fabric", "Check layout", "Front leg", "Back leg", "Elastic waistband", "Ankle cuff" },
+                Instructions = new[]
+                {
+                    "Prepare separate lays for legs, waistband and cuffs.",
+                    "Check the maximum footprint. Each piece is shown separately.",
+                    "Prepare two mirrored front legs.", "Prepare two mirrored back legs.",
+                    "Prepare one elastic casing. Check that the opening clears the hips.",
+                    "Prepare two cuffs and verify stretch before cutting."
+                },
+                Measurements = new[] { "Waist", "Hip", "Rise", "Outseam", "Ankle", "Elastic width", "Cuff height" },
+                Defaults = new[] { 80, 100, 28, 100, 24, 4, 7 },
+                Minimums = new[] { 56, 76, 20, 70, 18, 3, 4 },
+                Maximums = new[] { 130, 150, 36, 115, 36, 7, 12 },
+                Cut = v => JoggersRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
+                SeparateLays = true,
+                FitCheck = "I have checked cuff stretch",
+                Pieces = "Pieces: two fronts, two backs, waistband and two cuffs."
+            },
+            new GarmentDefinition
+            {
+                Name = "A-line dress",
+                Steps = new[] { "Fold", "Measure", "Neckline", "Shoulder", "Armhole", "Side seam", "Hem" },
+                Instructions = new[]
+                {
+                    "Align the fold with the guide. Check the grain before placing each piece.",
+                    "Check the layout dimensions. Do not cut the measurement guides.",
+                    "Follow the neckline curve.", "Follow the shoulder edge.",
+                    "Follow the armhole curve.", "Follow the flared side seam.", "Follow the curved hem."
+                },
+                Measurements = new[] { "Neck", "Shoulder", "Bust", "Hip", "Dress length", "Hem flare per side" },
+                Defaults = new[] { 36, 38, 90, 98, 100, 12 },
+                Minimums = new[] { 28, 30, 70, 70, 70, 4 },
+                Maximums = new[] { 50, 50, 140, 150, 150, 30 },
+                Cut = v => ALineDressRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5]),
+                Pieces = "Pieces: front and back, each on the fold. Check neckline and fit before cutting real fabric."
+            },
+            new GarmentDefinition
+            {
+                Name = "Sheath dress",
+                Steps = new[] { "Fold", "Measure", "Neckline", "Shoulder", "Armhole", "Mark waist dart", "Side seam", "Hem" },
+                Instructions = new[] { "Align each piece on the fold.", "Check the layout dimensions. Do not cut the guides.",
+                    "Follow the neckline curve.", "Follow the shoulder edge.", "Follow the armhole curve.",
+                    "Transfer the dashed waist dart to the fabric. Do not cut the dart.", "Follow the shaped side seam.", "Follow the hem guide." },
+                Measurements = new[] { "Neck", "Shoulder", "Bust", "Waist", "Hip", "Dress length", "Nape to waist" },
+                Defaults = new[] { 36, 38, 90, 72, 98, 95, 40 },
+                Minimums = new[] { 28, 30, 70, 50, 70, 70, 32 },
+                Maximums = new[] { 50, 50, 140, 120, 150, 150, 50 },
+                Cut = v => SheathDressRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
+                Pieces = "Pieces: front and back on the fold, with waist darts marked. Check fit and closure on a toile."
+            },
+            new GarmentDefinition
+            {
+                Name = "Wrap dress",
+                Steps = new[] { "Fold", "Measure", "Back", "Wrap front", "Sleeve", "Tie belt" },
+                Instructions = new[] { "Align the back piece on the fold.", "Check the maximum footprint across separate lays.",
+                    "Cut one back on the fold.", "Cut two mirrored wrap fronts.", "Cut two mirrored sleeves.", "Cut two tie belts." },
+                Measurements = new[] { "Neck", "Shoulder", "Bust", "Waist", "Hip", "Dress length", "Nape to waist", "Sleeve length", "Round sleeve" },
+                Defaults = new[] { 36, 38, 90, 72, 98, 105, 40, 25, 30 },
+                Minimums = new[] { 28, 30, 70, 50, 70, 70, 32, 10, 22 },
+                Maximums = new[] { 50, 50, 140, 120, 150, 150, 50, 60, 46 },
+                Cut = v => WrapDressRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]),
+                SeparateLays = true,
+                FitCheck = "I have reviewed fit and coverage",
+                Pieces = "Pieces: one back, two fronts, two sleeves and two ties."
+            },
+            new GarmentDefinition
+            {
+                Name = "Maxi gown",
+                Steps = new[] { "Fold", "Measure", "Bodice neckline", "Shoulder", "Armhole", "Bodice side and waist", "Skirt waist", "Skirt side", "Skirt hem" },
+                Instructions = new[] { "Align the bodice on the fold.", "Check the maximum footprint across both lays.",
+                    "Cut the bodice neckline.", "Cut the shoulder.", "Cut the armhole.", "Cut the bodice side and waist.",
+                    "Reposition fresh folded fabric for the skirt and cut the waist curve.", "Cut the skirt side.", "Cut the curved skirt hem." },
+                Measurements = new[] { "Neck", "Shoulder", "Bust", "Waist", "Bodice length", "Skirt length", "Hem sweep" },
+                Defaults = new[] { 36, 38, 90, 70, 40, 110, 280 },
+                Minimums = new[] { 28, 30, 70, 50, 32, 80, 160 },
+                Maximums = new[] { 50, 50, 140, 120, 50, 130, 500 },
+                Cut = v => MaxiGownRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
+                Validate = v => v[4] <= v[2] / 5.0 + 3.5 ? "Bodice length must extend below the armhole. Increase the bodice length." : null,
+                SeparateLays = true,
+                FitCheck = "I have reviewed bodice fit and closure",
+                Pieces = "Pieces: bodice front and back, and skirt front and back."
+            },
+            new GarmentDefinition
+            {
+                Name = "Bubu gown",
+                Steps = new[] { "Fold", "Measure", "Round neck", "Shoulder and sleeve", "Sleeve opening", "Underarm and side", "Hem" },
+                Instructions = new[] { "Align each piece on the fold.", "Check the layout dimensions and grain.",
+                    "Cut the round neckline.", "Cut the shoulder and integrated sleeve top.", "Cut the sleeve end; leave it open when sewing.",
+                    "Cut the curved underarm and side edge.", "Cut the ankle hem." },
+                Measurements = new[] { "Neck", "Shoulder", "Bust", "Hip", "Full length", "Sleeve length", "Sleeve opening" },
+                Defaults = new[] { 38, 40, 100, 110, 140, 45, 50 },
+                Minimums = new[] { 28, 30, 76, 80, 100, 25, 30 },
+                Maximums = new[] { 54, 56, 150, 160, 165, 65, 80 },
+                Cut = v => BubuGownRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
+                Pieces = "Pieces: front and back on the fold with integrated batwing sleeves."
+            },
+            new GarmentDefinition
+            {
+                Name = "Short-sleeve kaftan",
+                Steps = KaftanSteps, Instructions = KaftanInstructions,
+                Measurements = KaftanMeasurements.Take(9).ToArray(),
+                Defaults = new[] { 40, 46, 104, 108, 140, 25, 36, 30, 22 },
+                Minimums = new[] { 28, 30, 70, 70, 100, 12, 22, 10, 10 },
+                Maximums = new[] { 60, 64, 160, 160, 165, 40, 56, 50, 35 },
+                Cut = v => KaftanRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], null),
+                SeparateLays = true, FoldWithPlacket = true, FitCheck = KaftanFitCheck, Pieces = KaftanPieces
+            },
+            new GarmentDefinition
+            {
+                Name = "Long-sleeve kaftan",
+                Steps = KaftanSteps, Instructions = KaftanInstructions,
+                Measurements = KaftanMeasurements,
+                Defaults = new[] { 40, 46, 104, 108, 140, 58, 36, 30, 22, 28 },
+                Minimums = new[] { 28, 30, 70, 70, 100, 40, 22, 10, 10, 16 },
+                Maximums = new[] { 60, 64, 160, 160, 165, 75, 56, 50, 35, 40 },
+                Cut = v => KaftanRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]),
+                SeparateLays = true, FoldWithPlacket = true, FitCheck = KaftanFitCheck, Pieces = KaftanPieces
+            }
+        };
+
+        private static readonly string[] HiddenReferenceStyles =
+        {
+            "Palazzo (ladies)", "Joggers", "A-line dress", "Sheath dress", "Wrap dress",
+            "Maxi / ball gown", "Bubu gown", "Kaftan long sleeve", "Kaftan short sleeve"
+        };
+
         [SerializeField] private Transform patternGuides;
         private ReferenceStylePreview[] referenceStyles;
         private ReferenceStylePreview referenceStyle;
         private string[] referenceSteps;
-        private static readonly string[] BubaSteps = { "Fold", "Measure", "Neckline", "Shoulder", "Sleeve", "Side seam", "Hem" };
-        private static readonly string[] SkirtSteps = { "Fold", "Measure", "Waistband", "Waist and side edges", "Hem" };
-        private static readonly string[] SkirtInstructions =
-        {
-            "Align the fabric fold to the guide; the layout may be turned to fit.",
-            "Check the two green dimension guides. Do not cut them.",
-            "Cut the waistband along the solid outline, leaving the fold intact.",
-            "Cut the waist and side edges. Leave the folded edge intact.",
-            "Cut the skirt hem along the solid guide."
-        };
-        private bool wrapSkirt;
-        private bool palazzo;
-        private bool joggers;
-        private bool SeparateLays => palazzo || joggers;
-        private static readonly string[] JoggerSteps = { "Prepare fabric", "Check layout", "Front leg", "Back leg", "Elastic waistband", "Ankle cuff" };
-        private static readonly string[] JoggerInstructions =
-        {
-            "Prepare separate lays for legs, waistband and cuffs.",
-            "Check the maximum footprint. Each piece is shown separately.",
-            "Prepare two mirrored front legs.", "Prepare two mirrored back legs.",
-            "Prepare one elastic casing. Check that the opening clears the hips.",
-            "Prepare two cuffs and verify stretch before cutting."
-        };
-        private static readonly string[] PalazzoSteps = { "Prepare fabric", "Check layout", "Front leg", "Back leg", "Waistband" };
-        private static readonly string[] PalazzoInstructions =
-        {
-            "Prepare separate lays for the front legs, back legs and waistband.",
-            "Check the maximum footprint. Each piece is shown separately.",
-            "Front leg: prepare two mirrored pieces. Keep the grain along the leg.",
-            "Back leg: prepare two mirrored pieces on a separate lay.",
-            "Waistband: cut one piece with the 3 cm closure overlap included in the draft."
-        };
-        private string Garment => referenceStyle?.name ?? (joggers ? "Joggers" : palazzo ? "Palazzo trousers" : wrapSkirt ? "Wrap skirt" : "Buba");
-        private string[] Steps => referenceStyle != null ? referenceSteps : joggers ? JoggerSteps : palazzo ? PalazzoSteps : wrapSkirt ? SkirtSteps : BubaSteps;
+        private GarmentDefinition garment = Garments[0];
         private int step = SelectGarment;
         private Material lineMaterial;
+        private Material stitchMaterial;
         private Vector2 scroll;
         private Camera workspaceCamera;
         private int visibleStep = int.MinValue;
         private const int SelectGarment = -2;
         private const int EnterMeasurements = -1;
         private const int ReviewPattern = -3;
-        private static readonly string[] Instructions =
-        {
-            "Fold the front and back separately. Align each fold with its guide.",
-            "Check the two green guides for the overall cut width and length. Do not cut these guides.",
-            "Cut the front and back necklines separately.",
-            "Cut both shoulder seams along the solid guides.",
-            "Cut the sleeve outline; prepare two mirrored sleeves.",
-            "Cut both armholes and side seams.",
-            "Cut both hems along the solid guides."
-        };
-        private static readonly string[] BubaMeasurements = { "Neck", "Shoulder", "Chest", "Top length", "Sleeve length", "Round sleeve", "Hip" };
-        private static readonly string[] SkirtMeasurements = { "Waist", "Hip", "Skirt length", "Waistband width" };
-        private static readonly int[] BubaDefaults = { 40, 46, 100, 70, 25, 36, 104 };
-        private static readonly int[] SkirtDefaults = { 72, 100, 100, 5 };
-        private static readonly int[] BubaMinimums = { 28, 30, 70, 45, 10, 22, 70 };
-        private static readonly int[] SkirtMinimums = { 50, 70, 50, 3 };
-        private static readonly int[] BubaMaximums = { 60, 64, 150, 76, 60, 56, 150 };
-        private static readonly int[] SkirtMaximums = { 120, 150, 120, 10 };
-        private static readonly string[] PalazzoMeasurements = { "Waist", "Hip", "Rise", "Outseam", "Hem circumference" };
-        private static readonly int[] PalazzoDefaults = { 70, 98, 27, 104, 80 };
-        private static readonly int[] PalazzoMinimums = { 56, 76, 20, 70, 50 };
-        private static readonly int[] PalazzoMaximums = { 130, 150, 36, 115, 120 };
-        private static readonly string[] JoggerMeasurements = { "Waist", "Hip", "Rise", "Outseam", "Ankle", "Elastic width", "Cuff height" };
-        private static readonly int[] JoggerDefaults = { 80, 100, 28, 100, 24, 4, 7 };
-        private static readonly int[] JoggerMinimums = { 56, 76, 20, 70, 18, 3, 4 };
-        private static readonly int[] JoggerMaximums = { 130, 150, 36, 115, 36, 7, 12 };
-        private string[] MeasurementNames => joggers ? JoggerMeasurements : palazzo ? PalazzoMeasurements : wrapSkirt ? SkirtMeasurements : BubaMeasurements;
         private string[] measurements;
         private string measurementError;
         private string dimensions;
         private string fitWarning;
         private bool fitReviewed;
         private GameObject cuttingPanel;
+        private GameObject setupPanel;
 
+        private bool SeparateLays => garment.SeparateLays;
+        private string GarmentName => referenceStyle?.name ?? garment.Name;
+        private string[] Steps => referenceStyle != null ? referenceSteps : garment.Steps;
+
+        public enum SetupStage { None, Garments, Measurements, Review }
+
+        // ---- Cutting guide ----
         public bool IsGuideVisible => step >= 0;
         public bool CanAdvance => step >= 0 && step < Steps.Length;
         public string GuideTitle => !IsGuideVisible ? string.Empty :
-            CanAdvance ? $"{Garment}  /  {step + 1} of {Steps.Length}  /  {Steps[step]}" : $"{Garment} guide complete";
-        public string GuideInstruction => !CanAdvance ? string.Empty : referenceStyle != null
-            ? "Draft preview only. " + referenceStyle.steps[step].label
-            : (joggers ? JoggerInstructions : palazzo ? PalazzoInstructions : wrapSkirt ? SkirtInstructions : Instructions)[step];
+            CanAdvance ? $"{GarmentName}  /  {step + 1} of {Steps.Length}  /  {Steps[step]}" : $"{GarmentName} guide complete";
+        public string GuideInstruction => !IsGuideVisible ? string.Empty : CanAdvance
+            ? (referenceStyle != null ? "Draft preview only. " + referenceStyle.steps[step].label : garment.Instructions[step])
+            : (referenceStyle == null ? garment.Pieces : $"{Steps.Length} of {Steps.Length} steps reviewed");
 
         public void NextGuideStep()
         {
@@ -105,81 +272,120 @@ namespace ChalkLess
             if (IsGuideVisible) step = step == 0 ? ReviewPattern : step - 1;
         }
 
+        // ---- Setup (garment choice, measurements, review) ----
+        public SetupStage Stage => step == SelectGarment ? SetupStage.Garments : step == EnterMeasurements ? SetupStage.Measurements
+            : step == ReviewPattern ? SetupStage.Review : SetupStage.None;
+        /// <summary>Changes whenever the setup panel's layout (not just its values) must be rebuilt.</summary>
+        public string SetupKey => $"{Stage}|{GarmentName}|{measurements?.Length}|{fitWarning != null}|{referenceStyle != null}";
+        public string Garment => GarmentName;
+        public int GarmentCount => Garments.Length;
+        public string GarmentLabel(int index) => Garments[index].Name;
+        public int ReferenceStyleCount => referenceStyles?.Length ?? 0;
+        public string ReferenceStyleLabel(int index) => referenceStyles[index].name;
+        public void ChooseGarment(int index) => ChooseGarment(Garments[index]);
+        public void OpenReferenceStyle(int index) => OpenReferenceStyle(referenceStyles[index]);
+        public void ShowGarments() => step = SelectGarment;
+
+        public int MeasurementCount => measurements.Length;
+        public string MeasurementName(int index) => garment.Measurements[index];
+        public string MeasurementValue(int index) => measurements[index];
+        public string MeasurementError => measurementError;
+
+        public void AdjustMeasurement(int index, int delta)
+        {
+            int value = int.TryParse(measurements[index], out int parsed) ? parsed + delta : garment.Defaults[index];
+            measurements[index] = Mathf.Clamp(value, garment.Minimums[index], garment.Maximums[index]).ToString();
+            measurementError = null;
+        }
+
+        public void ResetMeasurementDefaults() => ResetMeasurements();
+
+        public bool PreviewPattern()
+        {
+            if (!BuildMeasuredPattern()) return false;
+            step = ReviewPattern;
+            return true;
+        }
+
+        public bool IsReferencePreview => referenceStyle != null;
+        public string Dimensions => dimensions;
+        public string LayNote => referenceStyle != null
+            ? "Fixed sample measurements. Outlines are scaled for viewing, not cutting; allowances are not shown."
+            : SeparateLays ? "Separate lays. Check each piece and its grain before cutting."
+            : "Verify the folds, fit and alignment before cutting.";
+        public string FitWarning => fitWarning;
+        public string FitCheckLabel => garment.FitCheck;
+        public bool FitReviewed { get => fitReviewed; set => fitReviewed = value; }
+        public bool CanStartGuide => string.IsNullOrEmpty(fitWarning) || fitReviewed;
+
+        public void StartGuide()
+        {
+            if (Stage == SetupStage.Review && CanStartGuide) step = 0;
+        }
+
+        public void EditMeasurements()
+        {
+            if (referenceStyle == null) step = EnterMeasurements;
+        }
+
+        // Desktop fallback; the headset uses WorkspaceSetupPanel.
         private void OnGUI()
         {
             var panel = new Rect(12, 12, PanelWidth - 24, Mathf.Max(100, Screen.height - 24));
             GUILayout.BeginArea(panel, GUI.skin.box);
             GUILayout.Label("CHALKLESS  /  WORKSPACE");
-            if (step == SelectGarment)
+            switch (Stage)
             {
-                GUILayout.Label("Choose a Garment");
-                scroll = GUILayout.BeginScrollView(scroll);
-                if (GUILayout.Button("Buba  |  Enter measurements", GUILayout.Height(38))) ChooseGarment(false);
-                if (GUILayout.Button("Wrap skirt  |  Enter measurements", GUILayout.Height(38))) ChooseGarment(true);
-                if (GUILayout.Button("Palazzo trousers  |  Enter measurements", GUILayout.Height(38))) ChooseGarment(false, true);
-                if (GUILayout.Button("Joggers  |  Enter measurements", GUILayout.Height(38))) ChooseGarment(false, false, true);
-                foreach (var style in referenceStyles)
-                    if (GUILayout.Button(style.name + "  |  Sample preview", GUILayout.Height(30))) OpenReferenceStyle(style);
-                GUILayout.EndScrollView();
-            }
-            else if (step == EnterMeasurements)
-            {
-                GUILayout.Label(Garment + " / Measurements in cm");
-                scroll = GUILayout.BeginScrollView(scroll);
-                for (int index = 0; index < measurements.Length; index++)
-                {
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Label(MeasurementNames[index]);
-                    measurements[index] = GUILayout.TextField(measurements[index], 3, GUILayout.Width(48));
-                    GUILayout.EndHorizontal();
-                }
-                if (!string.IsNullOrEmpty(measurementError)) GUILayout.Label(measurementError);
-                if (GUILayout.Button("Reset defaults")) ResetMeasurements();
-                if (GUILayout.Button("Preview pattern") && BuildMeasuredPattern()) step = ReviewPattern;
-                if (GUILayout.Button("Back to garments")) step = SelectGarment;
-                GUILayout.EndScrollView();
-            }
-            else if (step == ReviewPattern)
-            {
-                GUILayout.Label("Review " + Garment + " layout");
-                GUILayout.Label(dimensions, GUI.skin.box);
-                GUILayout.Label(referenceStyle != null
-                    ? "Fixed sample measurements. Outlines are scaled for viewing, not cutting; allowances are not shown."
-                    : SeparateLays ? "Separate lays. Check each piece and its grain before cutting."
-                    : "Verify the folds, fit and alignment before cutting.", GUI.skin.box);
-                if (!string.IsNullOrEmpty(fitWarning))
-                {
-                    GUILayout.Label(fitWarning, GUI.skin.box);
-                    fitReviewed = GUILayout.Toggle(fitReviewed, joggers ? "I have checked cuff stretch" : "I have checked the sleeve fit");
-                }
-                bool wasEnabled = GUI.enabled;
-                GUI.enabled = wasEnabled && (string.IsNullOrEmpty(fitWarning) || fitReviewed);
-                if (GUILayout.Button(referenceStyle != null ? "Review sample steps" : "Start cutting guide")) step = 0;
-                GUI.enabled = wasEnabled;
-                if (referenceStyle == null && GUILayout.Button("Edit measurements")) step = EnterMeasurements;
-                if (referenceStyle != null && GUILayout.Button("Back to garments")) step = SelectGarment;
-            }
-            else
-            {
-                GUILayout.Label(GuideTitle);
-                if (step < Steps.Length)
-                {
-                    GUILayout.Label(new string('●', step + 1) + new string('○', Steps.Length - step - 1));
+                case SetupStage.Garments:
+                    GUILayout.Label("Choose a Garment");
+                    scroll = GUILayout.BeginScrollView(scroll);
+                    for (int index = 0; index < GarmentCount; index++)
+                        if (GUILayout.Button(GarmentLabel(index) + "  |  Enter measurements", GUILayout.Height(38))) ChooseGarment(index);
+                    for (int index = 0; index < ReferenceStyleCount; index++)
+                        if (GUILayout.Button(ReferenceStyleLabel(index) + "  |  Sample preview", GUILayout.Height(30))) OpenReferenceStyle(index);
+                    GUILayout.EndScrollView();
+                    break;
+                case SetupStage.Measurements:
+                    GUILayout.Label(GarmentName + " / Measurements in cm");
+                    scroll = GUILayout.BeginScrollView(scroll);
+                    for (int index = 0; index < measurements.Length; index++)
+                    {
+                        GUILayout.BeginHorizontal();
+                        GUILayout.Label(MeasurementName(index));
+                        measurements[index] = GUILayout.TextField(measurements[index], 3, GUILayout.Width(48));
+                        GUILayout.EndHorizontal();
+                    }
+                    if (!string.IsNullOrEmpty(measurementError)) GUILayout.Label(measurementError);
+                    if (GUILayout.Button("Reset defaults")) ResetMeasurements();
+                    if (GUILayout.Button("Preview pattern")) PreviewPattern();
+                    if (GUILayout.Button("Back to garments")) ShowGarments();
+                    GUILayout.EndScrollView();
+                    break;
+                case SetupStage.Review:
+                    GUILayout.Label("Review " + GarmentName + " layout");
+                    GUILayout.Label(dimensions, GUI.skin.box);
+                    GUILayout.Label(LayNote, GUI.skin.box);
+                    if (!string.IsNullOrEmpty(fitWarning))
+                    {
+                        GUILayout.Label(fitWarning, GUI.skin.box);
+                        fitReviewed = GUILayout.Toggle(fitReviewed, FitCheckLabel);
+                    }
+                    bool wasEnabled = GUI.enabled;
+                    GUI.enabled = wasEnabled && CanStartGuide;
+                    if (GUILayout.Button(IsReferencePreview ? "Review sample steps" : "Start cutting guide")) StartGuide();
+                    GUI.enabled = wasEnabled;
+                    if (!IsReferencePreview && GUILayout.Button("Edit measurements")) EditMeasurements();
+                    if (IsReferencePreview && GUILayout.Button("Back to garments")) ShowGarments();
+                    break;
+                default:
+                    GUILayout.Label(GuideTitle);
+                    if (CanAdvance) GUILayout.Label(new string('●', step + 1) + new string('○', Steps.Length - step - 1));
                     GUILayout.Label(GuideInstruction, GUI.skin.box);
-                    if (step == 1) GUILayout.Label(dimensions);
-                }
-                else
-                {
-                    GUILayout.Label($"{Steps.Length} of {Steps.Length} steps reviewed");
-                    if (referenceStyle == null)
-                        GUILayout.Label(joggers ? "Pieces: two fronts, two backs, waistband and two cuffs."
-                            : palazzo ? "Pieces: two fronts, two backs and one waistband."
-                            : wrapSkirt ? "Pieces: skirt body and waistband." : "Pieces: front, back and two mirrored sleeves.", GUI.skin.box);
-                    GUILayout.Label(dimensions);
-                }
-                if (GUILayout.Button("Back")) PreviousGuideStep();
-                if (CanAdvance && GUILayout.Button("Next")) NextGuideStep();
-                if (GUILayout.Button("Choose another garment")) step = SelectGarment;
+                    if (step == 1 || !CanAdvance) GUILayout.Label(dimensions);
+                    if (GUILayout.Button("Back")) PreviousGuideStep();
+                    if (CanAdvance && GUILayout.Button("Next")) NextGuideStep();
+                    if (GUILayout.Button("Choose another garment")) ShowGarments();
+                    break;
             }
             GUILayout.EndArea();
         }
@@ -192,11 +398,30 @@ namespace ChalkLess
                 enabled = false;
                 return;
             }
-            workspaceCamera = Camera.main;
+            // Headset: use the XR rig camera and leave it alone. Desktop: use the orthographic
+            // Workspace Camera (resized in LateUpdate) and park the rig so it doesn't render.
+            var rig = FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            var desktopObject = GameObject.Find("Workspace Camera");
+            var desktop = desktopObject != null ? desktopObject.GetComponent<Camera>() : null;
+            Camera panelCamera;
+            if (rig != null && UnityEngine.XR.XRSettings.isDeviceActive)
+            {
+                if (desktop != null) desktop.gameObject.SetActive(false);
+                workspaceCamera = null;
+                panelCamera = rig.Camera;
+            }
+            else
+            {
+                if (rig != null) rig.gameObject.SetActive(false);
+                workspaceCamera = desktop != null ? desktop : Camera.main;
+                panelCamera = workspaceCamera;
+            }
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
+            stitchMaterial = new Material(lineMaterial) { mainTexture = CreateDashTexture() };
             ResetMeasurements();
-            referenceStyles = ReferenceStylePreview.Load().Where(style => style.name != "Palazzo (ladies)" && style.name != "Joggers").ToArray();
-            cuttingPanel = CuttingGuidePanel.Create(this, patternGuides.parent, workspaceCamera);
+            referenceStyles = ReferenceStylePreview.Load().Where(style => !HiddenReferenceStyles.Contains(style.name)).ToArray();
+            cuttingPanel = CuttingGuidePanel.Create(this, patternGuides.parent, panelCamera);
+            setupPanel = WorkspaceSetupPanel.Create(this, patternGuides.parent, panelCamera);
             gameObject.AddComponent<CuttingGuideControllerInput>().Bind(this);
         }
 
@@ -205,7 +430,13 @@ namespace ChalkLess
         private void OnDestroy()
         {
             if (cuttingPanel != null) Destroy(cuttingPanel);
+            if (setupPanel != null) Destroy(setupPanel);
             if (lineMaterial != null) Destroy(lineMaterial);
+            if (stitchMaterial != null)
+            {
+                Destroy(stitchMaterial.mainTexture);
+                Destroy(stitchMaterial);
+            }
         }
 
         private void LateUpdate()
@@ -219,11 +450,13 @@ namespace ChalkLess
             }
             if (visibleStep == step) return;
             visibleStep = step;
+            bool measured = referenceStyle == null;
             for (int index = 0; index < patternGuides.childCount; index++)
             {
                 var group = patternGuides.GetChild(index);
-                group.gameObject.SetActive(referenceStyle != null || SeparateLays ? index == step || (SeparateLays && referenceStyle == null && step == ReviewPattern && index == 2) :
-                    index == 1 ? step == 1 : step >= 0 || step == ReviewPattern);
+                group.gameObject.SetActive(referenceStyle != null || SeparateLays
+                    ? index == step || (SeparateLays && measured && step == ReviewPattern && index == 2) || (garment.FoldWithPlacket && measured && index == 0 && step == 3)
+                    : index == 1 ? step == 1 : step >= 0 || step == ReviewPattern);
                 foreach (Transform path in group)
                 {
                     var line = path.GetComponent<LineRenderer>();
@@ -235,14 +468,12 @@ namespace ChalkLess
             }
         }
 
-        private void ChooseGarment(bool skirt, bool trousers = false, bool jogging = false)
+        private void ChooseGarment(GarmentDefinition definition)
         {
             referenceStyle = null;
-            if (wrapSkirt != skirt || palazzo != trousers || joggers != jogging || measurements == null)
+            if (garment != definition || measurements == null)
             {
-                wrapSkirt = skirt;
-                palazzo = trousers;
-                joggers = jogging;
+                garment = definition;
                 ResetMeasurements();
             }
             scroll = Vector2.zero;
@@ -251,43 +482,39 @@ namespace ChalkLess
 
         private void ResetMeasurements()
         {
-            measurements = System.Array.ConvertAll(joggers ? JoggerDefaults : palazzo ? PalazzoDefaults : wrapSkirt ? SkirtDefaults : BubaDefaults, value => value.ToString());
+            measurements = Array.ConvertAll(garment.Defaults, value => value.ToString());
             measurementError = null;
         }
 
         private bool BuildMeasuredPattern()
         {
             var values = new int[measurements.Length];
-            var minimums = joggers ? JoggerMinimums : palazzo ? PalazzoMinimums : wrapSkirt ? SkirtMinimums : BubaMinimums;
-            var maximums = joggers ? JoggerMaximums : palazzo ? PalazzoMaximums : wrapSkirt ? SkirtMaximums : BubaMaximums;
             for (int index = 0; index < values.Length; index++)
             {
                 if (int.TryParse(measurements[index], out values[index]) &&
-                    values[index] >= minimums[index] && values[index] <= maximums[index]) continue;
-                measurementError = $"{MeasurementNames[index]} must be {minimums[index]}–{maximums[index]} cm.";
+                    values[index] >= garment.Minimums[index] && values[index] <= garment.Maximums[index]) continue;
+                measurementError = $"{garment.Measurements[index]} must be {garment.Minimums[index]}–{garment.Maximums[index]} cm.";
                 return false;
             }
-            var draft = joggers ? JoggersRecipe.Cut(values[0], values[1], values[2], values[3], values[4], values[5], values[6])
-                : palazzo ? PalazzoRecipe.Cut(values[0], values[1], values[2], values[3], values[4]) : wrapSkirt
-                ? WrapSkirtRecipe.Cut(values[0], values[1], values[2], values[3])
-                : BubaRecipe.Cut(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
-            dimensions = $"Cut layout: {draft.WidthCm:0.#} × {draft.LengthCm:0.#} cm";
-            if (draft.WidthCm > 150 || draft.LengthCm > 80)
+            measurementError = garment.Validate(values);
+            if (measurementError != null) return false;
+            var (widthCm, lengthCm, cutSteps, stitchSteps, warning) = garment.Cut(values);
+            dimensions = $"Cut layout: {widthCm:0.#} × {lengthCm:0.#} cm";
+            if (widthCm > 150 || lengthCm > 80)
             {
                 measurementError = dimensions + ". This exceeds the 150 × 80 cm stand-in fabric.";
                 return false;
             }
-            measurementError = null;
-            fitWarning = draft.FitWarning;
+            fitWarning = warning;
             fitReviewed = false;
             ClearGuideObjects();
             for (int index = 0; index < Steps.Length; index++)
             {
                 var group = new GameObject(Steps[index]).transform;
                 group.SetParent(patternGuides, false);
-                foreach (var path in draft.CutSteps[index]) AddPath(group, path, false, draft.WidthCm, draft.LengthCm);
-                foreach (var path in draft.StitchSteps[index]) AddPath(group, path, true, draft.WidthCm, draft.LengthCm);
-                if (index == 1) AddLayoutDimensions(group, draft.WidthCm, draft.LengthCm);
+                foreach (var path in cutSteps[index]) AddPath(group, path, false, widthCm, lengthCm);
+                foreach (var path in stitchSteps[index]) AddPath(group, path, true, widthCm, lengthCm);
+                if (index == 1) AddLayoutDimensions(group, widthCm, lengthCm);
             }
             return true;
         }
@@ -348,26 +575,27 @@ namespace ChalkLess
         {
             Vector3 Position((double X, double Y) point) =>
                 new Vector3((float)(point.X - width / 2) * 0.01f, stitch ? 0.005f : 0.004f, (float)(length / 2 - point.Y) * 0.01f);
-            if (!stitch)
+            var line = CreateLine(parent, stitch);
+            line.positionCount = points.Length;
+            for (int index = 0; index < points.Length; index++) line.SetPosition(index, Position(points[index]));
+        }
+
+        // One dash period (12 mm on, 10 mm off) across DashPixels texels, tiled along the line.
+        private const float StitchWidth = 0.002f;
+        private const float DashPeriod = 0.022f;
+        private const int DashPixels = 22;
+        private const int DashOnPixels = 12;
+
+        private static Texture2D CreateDashTexture()
+        {
+            var texture = new Texture2D(DashPixels, 1, TextureFormat.RGBA32, false)
             {
-                var line = CreateLine(parent, false);
-                line.positionCount = points.Length;
-                for (int index = 0; index < points.Length; index++) line.SetPosition(index, Position(points[index]));
-                return;
-            }
-            for (int index = 1; index < points.Length; index++)
-            {
-                var start = Position(points[index - 1]);
-                var end = Position(points[index]);
-                float distance = Vector3.Distance(start, end);
-                for (float offset = 0; offset < distance; offset += 0.022f)
-                {
-                    var line = CreateLine(parent, true);
-                    line.positionCount = 2;
-                    line.SetPosition(0, Vector3.Lerp(start, end, offset / distance));
-                    line.SetPosition(1, Vector3.Lerp(start, end, Mathf.Min(1, (offset + 0.012f) / distance)));
-                }
-            }
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Point
+            };
+            for (int x = 0; x < DashPixels; x++) texture.SetPixel(x, 0, x < DashOnPixels ? Color.white : Color.clear);
+            texture.Apply();
+            return texture;
         }
 
         private LineRenderer CreateLine(Transform parent, bool stitch)
@@ -376,8 +604,13 @@ namespace ChalkLess
             path.transform.SetParent(parent, false);
             var line = path.AddComponent<LineRenderer>();
             line.useWorldSpace = false;
-            line.widthMultiplier = stitch ? 0.002f : 0.004f;
-            line.sharedMaterial = lineMaterial;
+            line.widthMultiplier = stitch ? StitchWidth : 0.004f;
+            line.sharedMaterial = stitch ? stitchMaterial : lineMaterial;
+            if (stitch)
+            {
+                line.textureMode = LineTextureMode.Tile;
+                line.textureScale = new Vector2(StitchWidth / DashPeriod, 1);
+            }
             line.shadowCastingMode = ShadowCastingMode.Off;
             return line;
         }
