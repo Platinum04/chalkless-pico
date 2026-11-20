@@ -6,7 +6,7 @@ namespace ChalkLess.Core
 {
     public static class BubuGownRecipe
     {
-        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double neck, double shoulder, double bust, double hip, double length, double sleeve, double opening)
         {
             double neckWidth = neck / 6 + 1;
@@ -38,7 +38,7 @@ namespace ChalkLess.Core
             };
             return ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(steps,
                 (step, line) => (Math.Min(wing, hipWidth) / 2, length / 2),
-                (step, edge) => step == 2 ? 1 : step == 6 ? 3 : 1.5));
+                (step, edge) => step == 2 ? Allowances.Neckline : step == 6 ? Allowances.Hem : Allowances.Seam));
         }
     }
 }

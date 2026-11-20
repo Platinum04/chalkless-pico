@@ -4,14 +4,13 @@ using System.Linq;
 using ChalkLess.Core;
 using NUnit.Framework;
 using Point = System.ValueTuple<double, double>;
-using Draft = System.ValueTuple<double, double, System.ValueTuple<double, double>[][][], System.ValueTuple<double, double>[][][], string>;
 
 namespace ChalkLess.Core.Tests
 {
     public class RecipeTests
     {
-        private const double FabricWidth = 150;
-        private const double FabricLength = 80;
+        private const double FabricWidth = StandInFabric.WidthCm;
+        private const double FabricLength = StandInFabric.LengthCm;
 
         // Default measurements mirror the workspace garment table.
         private static IEnumerable<TestCaseData> Defaults()
@@ -29,10 +28,10 @@ namespace ChalkLess.Core.Tests
             yield return Case("Kaftan long", () => KaftanRecipe.Cut(40, 46, 104, 108, 140, 58, 36, 30, 22, 28));
         }
 
-        private static TestCaseData Case(string name, Func<Draft> cut) => new TestCaseData(cut).SetName("Defaults_" + name.Replace(' ', '_'));
+        private static TestCaseData Case(string name, Func<PatternDraft> cut) => new TestCaseData(cut).SetName("Defaults_" + name.Replace(' ', '_'));
 
         [TestCaseSource(nameof(Defaults))]
-        public void DefaultsFitStandInFabric(Func<Draft> cut)
+        public void DefaultsFitStandInFabric(Func<PatternDraft> cut)
         {
             var (width, length, _, _, _) = cut();
             Assert.That(width, Is.GreaterThan(0).And.LessThanOrEqualTo(FabricWidth));
@@ -40,7 +39,7 @@ namespace ChalkLess.Core.Tests
         }
 
         [TestCaseSource(nameof(Defaults))]
-        public void CutAndStitchPointsAreFinite(Func<Draft> cut)
+        public void CutAndStitchPointsAreFinite(Func<PatternDraft> cut)
         {
             var (_, _, cutSteps, stitchSteps, _) = cut();
             foreach (var point in All(cutSteps).Concat(All(stitchSteps)))
@@ -49,7 +48,7 @@ namespace ChalkLess.Core.Tests
         }
 
         [TestCaseSource(nameof(Defaults))]
-        public void CutOutlinesStayInsideReportedLayout(Func<Draft> cut)
+        public void CutOutlinesStayInsideReportedLayout(Func<PatternDraft> cut)
         {
             var (width, length, cutSteps, _, _) = cut();
             const double tolerance = 0.5;
@@ -61,7 +60,7 @@ namespace ChalkLess.Core.Tests
         }
 
         [TestCaseSource(nameof(Defaults))]
-        public void CutLayoutIsAtLeastAsLargeAsStitchLayout(Func<Draft> cut)
+        public void CutLayoutIsAtLeastAsLargeAsStitchLayout(Func<PatternDraft> cut)
         {
             var (_, _, cutSteps, stitchSteps, _) = cut();
             var cutPoints = cutSteps.Skip(2).SelectMany(group => group).SelectMany(path => path).ToArray();
@@ -117,6 +116,21 @@ namespace ChalkLess.Core.Tests
                 new[] { new Point[] { (1, 1), (1, 1) } }
             };
             Assert.Throws<ArgumentException>(() => BubaConstruction.Prepare(steps, 10, 10, (0, 0)));
+        }
+
+        [Test]
+        public void TrousersStayFiniteForTinyWaist()
+        {
+            foreach (var draft in new PatternDraft[] { JoggersRecipe.Cut(1, 1, 20, 70, 18, 3, 4), PalazzoRecipe.Cut(1, 1, 20, 70, 50) })
+                Assert.That(All(draft.CutSteps).Concat(All(draft.StitchSteps)).All(p => !double.IsNaN(p.Item1) && !double.IsNaN(p.Item2)), Is.True);
+        }
+
+        [Test]
+        public void StandInFabricFits()
+        {
+            Assert.That(StandInFabric.Fits(150, 80), Is.True);
+            Assert.That(StandInFabric.Fits(150.1, 80), Is.False);
+            Assert.That(StandInFabric.Fits(150, 80.1), Is.False);
         }
 
         private static IEnumerable<Point> All(Point[][][] steps) => steps.SelectMany(group => group).SelectMany(path => path);

@@ -6,10 +6,10 @@ namespace ChalkLess.Core
 {
     public static class WrapSkirtRecipe
     {
-        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double waist, double hip, double skirtLength, double bandWidth)
         {
-            const double seam = 1.5;
+            const double seam = Allowances.Seam;
             const double hem = 3;
             double waistEdge = waist * 0.75 + 2;
             double hipEdge = hip * 0.75;
@@ -37,10 +37,10 @@ namespace ChalkLess.Core
             };
             double width = Math.Max(upperEdge, Math.Max(waistEdge + seam, hipEdge + seam));
             double length = bandEnd + 2 * seam;
-            bool turn = length > 80 && width < length;
+            bool turn = length > StandInFabric.LengthCm && width < length;
             Point[][][] Place(Point[][][] steps) => steps.Select(group => group.Select(path => path.Select(point =>
                 turn ? (point.Item2 + seam, width - point.Item1) : (point.Item1, point.Item2 + seam)).ToArray()).ToArray()).ToArray();
-            return (turn ? length : width, turn ? width : length, Place(cut), Place(stitch), null);
+            return new PatternDraft(turn ? length : width, turn ? width : length, Place(cut), Place(stitch), null);
         }
     }
 }

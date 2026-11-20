@@ -16,11 +16,11 @@ namespace ChalkLess.Core
         }
 
         public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps)
-            Prepare(Point[][][] steps, double bodyWidth, double topLength, Point sleeveCenter, double bodyAllowance = 1.5)
+            Prepare(Point[][][] steps, double bodyWidth, double topLength, Point sleeveCenter, double bodyAllowance = Allowances.Seam)
         {
             double back = steps[0][1][0].Item1;
             return PrepareOutline(steps, (step, line) => step == 4 ? sleeveCenter : (bodyWidth / 2 + line * back, topLength / 2),
-                (step, segment) => step == 2 ? 1 : step == 6 || (step == 4 && segment == 17) ? 3 : bodyAllowance);
+                (step, segment) => step == 2 ? Allowances.Neckline : step == 6 || (step == 4 && segment == 17) ? Allowances.Hem : bodyAllowance);
         }
 
         internal static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps)

@@ -5,9 +5,9 @@ namespace ChalkLess.Core
 {
     public static class BubaRecipe
     {
-        public static (double WidthCm, double LengthCm, (double, double)[][][] CutSteps, (double, double)[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double neck = 40, double shoulder = 46, double chest = 100, double topLength = 70,
-                double sleeveLength = 25, double roundSleeve = 36, double hip = 104, double bodyAllowance = 1.5)
+                double sleeveLength = 25, double roundSleeve = 36, double hip = 104, double bodyAllowance = Allowances.Seam)
         {
             var draft = Draft(neck, shoulder, chest, topLength, sleeveLength, roundSleeve, hip);
             double bodyWidth = Math.Max(chest / 4 + 7, hip / 4 + 5);

@@ -6,7 +6,7 @@ namespace ChalkLess.Core
 {
     public static class WrapDressRecipe
     {
-        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double neck, double shoulder, double bust, double waist, double hip, double length,
                 double waistLength, double sleeveLength, double roundSleeve)
         {
@@ -45,9 +45,9 @@ namespace ChalkLess.Core
                 var raw = new[] { fold, Array.Empty<Point[]>(), new[] { pieces[index] } };
                 var cut = ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(raw,
                     (step, line) => (hem / 2, length / 2),
-                    (step, edge) => index == 0 && edge < 8 || index == 1 && edge == 12 ? 1 :
+                    (step, edge) => index == 0 && edge < 8 || index == 1 && edge == 12 ? Allowances.Neckline :
                         index == 0 && edge == back.Length - 2 || index == 1 && edge == front.Length - 2 ||
-                        index == 2 && edge == 17 ? 3 : 1.5));
+                        index == 2 && edge == 17 ? Allowances.Hem : Allowances.Seam));
                 cuts[index + 2] = cut.CutSteps[2];
                 stitches[index + 2] = cut.StitchSteps[2];
                 if (index == 0) cuts[0] = cut.CutSteps[0];

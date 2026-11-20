@@ -6,14 +6,14 @@ namespace ChalkLess.Core
 {
     public static class PalazzoRecipe
     {
-        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double waist, double hip, double rise, double length, double hem)
         {
             double quarter = (waist + 2) / 4;
             var pieces = new[]
             {
                 Leg(hip / 4 + 3, quarter, hip / 16, rise, length, hem / 2 - 1, 0),
-                Leg(hip / 4 + 5, Math.Sqrt(quarter * quarter - 4), hip / 10, rise, length, hem / 2 + 1, -2),
+                Leg(hip / 4 + 5, Math.Sqrt(Math.Max(0, quarter * quarter - 4)), hip / 10, rise, length, hem / 2 + 1, -2),
                 new Point[] { (0, 0), (10, 0), (10, waist + 5), (0, waist + 5) }
             };
             return PrepareLays(pieces, true, null);
@@ -35,7 +35,7 @@ namespace ChalkLess.Core
                 double maxX = outline.Max(point => point.Item1);
                 double minY = outline.Min(point => point.Item2);
                 double maxY = outline.Max(point => point.Item2);
-                bool rotate = maxY - minY > 80;
+                bool rotate = maxY - minY > StandInFabric.LengthCm;
                 Point[] Place(Point[] points) => points.Append(points[0]).Select(point => rotate
                     ? (point.Item2 - (minY + maxY) / 2, (minX + maxX) / 2 - point.Item1)
                     : (point.Item1 - (minX + maxX) / 2, point.Item2 - (minY + maxY) / 2)).ToArray();
@@ -73,7 +73,7 @@ namespace ChalkLess.Core
                 double dx = end.Item1 - start.Item1;
                 double dy = end.Item2 - start.Item2;
                 double length = Math.Sqrt(dx * dx + dy * dy);
-                return (X: dy / length, Y: -dx / length, Allowance: leg && index == 9 ? 3.0 : 1.5);
+                return (X: dy / length, Y: -dx / length, Allowance: leg && index == 9 ? Allowances.Hem : Allowances.Seam);
             }).ToArray();
             return points.Select((point, index) =>
             {

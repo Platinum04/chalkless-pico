@@ -6,7 +6,7 @@ namespace ChalkLess.Core
 {
     public static class KaftanRecipe
     {
-        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double neck, double shoulder, double chest, double hip, double length, double sleeveLength,
                 double arm, double slit, double placket, double? wrist)
         {
@@ -34,7 +34,7 @@ namespace ChalkLess.Core
                 new[] { new Point[] { (hemWidth, length), (0, length) } }
             };
             var body = BubaConstruction.PrepareOutline(raw, (step, line) => (Math.Min(chestWidth, hipWidth) / 2, length / 2),
-                (step, edge) => step == 2 ? 1 : step == 5 ? 3 : 1.5);
+                (step, edge) => step == 2 ? Allowances.Neckline : step == 5 ? Allowances.Hem : Allowances.Seam);
             var necklineEnd = body.CutSteps[2][0][12];
             body.CutSteps[1] = new[] { new[] { necklineEnd, (0d, body.StitchSteps[3][0][0].Item2 + neckDepth + placket) } };
             var fit = BubaRecipe.Draft(neck, shoulder, chest, 70, sleeveLength, arm, hip);
@@ -50,7 +50,7 @@ namespace ChalkLess.Core
             var sleeveLay = ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(
                 new[] { Array.Empty<Point[]>(), Array.Empty<Point[]>(),
                     new[] { sleeve.Select(point => (point.Item1 - sleeveOrigin, point.Item2)).ToArray() } },
-                (step, line) => (sleeveLength / 2, arm / 2), (step, edge) => edge == 17 ? 3 : 1.5));
+                (step, line) => (sleeveLength / 2, arm / 2), (step, edge) => edge == 17 ? Allowances.Hem : Allowances.Seam));
             var placed = ALineDressRecipe.FitFabric(body);
             double width = Math.Max(placed.WidthCm, sleeveLay.WidthCm);
             double depth = Math.Max(placed.LengthCm, sleeveLay.LengthCm);

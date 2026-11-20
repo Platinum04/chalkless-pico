@@ -3,7 +3,6 @@ using System.Linq;
 using ChalkLess.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Draft = System.ValueTuple<double, double, System.ValueTuple<double, double>[][][], System.ValueTuple<double, double>[][][], string>;
 
 namespace ChalkLess
 {
@@ -18,7 +17,7 @@ namespace ChalkLess
             public int[] Defaults;
             public int[] Minimums;
             public int[] Maximums;
-            public Func<int[], Draft> Cut;
+            public Func<int[], PatternDraft> Cut;
             public Func<int[], string> Validate = _ => null;
             public bool SeparateLays;
             public bool FoldWithPlacket;
@@ -500,9 +499,9 @@ namespace ChalkLess
             if (measurementError != null) return false;
             var (widthCm, lengthCm, cutSteps, stitchSteps, warning) = garment.Cut(values);
             dimensions = $"Cut layout: {widthCm:0.#} × {lengthCm:0.#} cm";
-            if (widthCm > 150 || lengthCm > 80)
+            if (!StandInFabric.Fits(widthCm, lengthCm))
             {
-                measurementError = dimensions + ". This exceeds the 150 × 80 cm stand-in fabric.";
+                measurementError = dimensions + $". This exceeds the {StandInFabric.WidthCm:0} × {StandInFabric.LengthCm:0} cm stand-in fabric.";
                 return false;
             }
             fitWarning = warning;

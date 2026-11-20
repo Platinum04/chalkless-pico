@@ -6,7 +6,7 @@ namespace ChalkLess.Core
 {
     public static class MaxiGownRecipe
     {
-        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+        public static PatternDraft
             Cut(double neck, double shoulder, double bust, double waist, double bodiceLength, double skirtLength, double sweep)
         {
             double bustWidth = bust / 4 + 3;
@@ -19,7 +19,7 @@ namespace ChalkLess.Core
             var bodice = ALineDressRecipe.Draft(neck, shoulder, bust, waist, bodiceLength, 0, 1).StitchDraft.Take(6).ToArray();
             bodice[5][0] = new Point[] { (bustWidth, armDepth), (waistArc, bodiceLength), (0, bodiceLength) };
             var upper = ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(bodice,
-                (step, line) => (bustWidth / 2, bodiceLength / 2), (step, edge) => step == 2 ? 1 : 1.5));
+                (step, line) => (bustWidth / 2, bodiceLength / 2), (step, edge) => step == 2 ? Allowances.Neckline : Allowances.Seam));
 
             double inner = waistArc / angle;
             double outer = inner + skirtLength;
@@ -33,7 +33,7 @@ namespace ChalkLess.Core
                 new[] { Enumerable.Range(0, 17).Select(index => At(outer, angle * (16 - index) / 16)).ToArray() }
             };
             var lower = ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(skirt,
-                (step, line) => At((inner + outer) / 2, angle / 2), (step, edge) => step == 4 ? 3 : 1.5));
+                (step, line) => At((inner + outer) / 2, angle / 2), (step, edge) => step == 4 ? Allowances.Hem : Allowances.Seam));
             double width = Math.Max(upper.WidthCm, lower.WidthCm);
             double length = Math.Max(upper.LengthCm, lower.LengthCm);
             Point[][][] Center(Point[][][] steps, double layWidth, double layLength) =>
