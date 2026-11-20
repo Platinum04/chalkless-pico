@@ -1,0 +1,27 @@
+using System;
+using Point = System.ValueTuple<double, double>;
+
+namespace ChalkLess.Core
+{
+    public static class JoggersRecipe
+    {
+        public static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
+            Cut(double waist, double hip, double rise, double length, double ankle, double elasticWidth, double cuffHeight)
+        {
+            double opening = Math.Max(waist + 2, hip + 4);
+            double quarter = opening / 4;
+            double legLength = length - cuffHeight;
+            double legOpening = (ankle + 8) / 2;
+            return PalazzoRecipe.PrepareLays(new[]
+            {
+                PalazzoRecipe.Leg(hip / 4 + 4, quarter, hip / 16, rise, legLength, legOpening - 1, 0),
+                PalazzoRecipe.Leg(hip / 4 + 6, Math.Sqrt(quarter * quarter - 4), hip / 10, rise, legLength, legOpening + 1, -2),
+                Rectangle((elasticWidth + 0.5) * 2, opening),
+                Rectangle(cuffHeight * 2, ankle)
+            }, false, $"Cuffs must stretch at least {Math.Ceiling(800 / ankle)}% to fit the leg opening. Check your rib fabric.");
+        }
+
+        private static Point[] Rectangle(double width, double length) =>
+            new Point[] { (0, 0), (width, 0), (width, length), (0, length) };
+    }
+}

@@ -5,14 +5,15 @@ namespace ChalkLess.Core
 {
     public static class BubaRecipe
     {
-        public static (double WidthCm, double LengthCm, (double, double)[][][] CutSteps, (double, double)[][][] StitchSteps)
+        public static (double WidthCm, double LengthCm, (double, double)[][][] CutSteps, (double, double)[][][] StitchSteps, string FitWarning)
             Cut(double neck = 40, double shoulder = 46, double chest = 100, double topLength = 70,
                 double sleeveLength = 25, double roundSleeve = 36, double hip = 104, double bodyAllowance = 1.5)
         {
             var draft = Draft(neck, shoulder, chest, topLength, sleeveLength, roundSleeve, hip);
             double bodyWidth = Math.Max(chest / 4 + 7, hip / 4 + 5);
-            return BubaConstruction.Prepare(draft.Steps, bodyWidth, topLength,
+            var cut = BubaConstruction.Prepare(draft.Steps, bodyWidth, topLength,
                 (2 * (bodyWidth + 8) + sleeveLength / 2, (roundSleeve + 6) / 2), bodyAllowance);
+            return (cut.WidthCm, cut.LengthCm, cut.CutSteps, cut.StitchSteps, draft.FitWarning);
         }
 
         public static (double WidthCm, double LengthCm, (double X, double Y)[][][] Steps, string FitWarning)

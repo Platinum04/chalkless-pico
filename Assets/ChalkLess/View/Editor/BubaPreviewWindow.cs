@@ -8,7 +8,7 @@ namespace ChalkLess.View.Editor
     public sealed class BubaPreviewWindow : EditorWindow
     {
         private static readonly string[] Titles = { "Fold", "Measure", "Neckline", "Shoulder", "Sleeve", "Side seam", "Hem" };
-        private (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps) pattern;
+        private (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning) pattern;
         private int step;
 
         [MenuItem("ChalkLess/Buba Stand-In")]
