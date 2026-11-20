@@ -4,7 +4,7 @@
 
 Transferring a pattern to fabric takes time. It also leaves room for mistakes: a misplaced fold, a missed seam allowance, or a cut on the wrong line can cost a piece of cloth. ChalkLess aims to put the pattern at real size on the worktable and make the next action clear without taking the tailor’s eyes off the fabric.
 
-This repository is the Unity port of the [ChalkLess prototype for Snap Specs](https://github.com/Platinum04/chalkless-lens). The two device targets are **Meta Quest 3** and **[XREAL AURA](https://www.xreal.com/aura), powered by [Android XR](https://www.android.com/xr/)**. These are development targets, not claims of current device support.
+ChalkLess targets **Meta Quest 3** and **[XREAL AURA](https://www.xreal.com/aura), powered by [Android XR](https://www.android.com/xr/)**. These are development targets, not claims of current device support.
 
 ## The tailoring workflow
 
@@ -17,7 +17,7 @@ This is the intended workflow for Unity; not all steps are implemented there yet
 
 ## The 16-style collection
 
-The Lens Studio preview is the recipe reference. The table shows the full collection planned for Unity, not a list of styles already ported.
+The table shows the full collection planned for Unity. The current Editor preview supports Buba; the other 15 styles are planned.
 
 | Style | What the guide covers |
 | --- | --- |
@@ -42,10 +42,10 @@ The Lens Studio preview is the recipe reference. The table shows the full collec
 
 | Area | Status |
 | --- | --- |
-| Drafting and construction | Buba is ported to pure C# with sleeve matching, separate cut and stitch paths, joined allowances and fold clipping. The other 15 recipes are not yet ported. |
+| Drafting and construction | Buba is implemented in pure C# with sleeve matching, separate cut and stitch paths, joined allowances and fold clipping. The other 15 recipes are not yet implemented. |
 | Editor preview | A top-down stand-in shows the generated Buba lay at scale and lets you move through its seven steps. |
 | Meta Quest 3 | XR packages are declared. Loader and feature setup, passthrough and table alignment still need on-device validation. |
-| XREAL AURA / Android XR | Targeted for the Unity port; build integration and hardware validation are pending. |
+| XREAL AURA / Android XR | Planned; build integration and hardware validation are pending. |
 | Tailor pilot | Fit, tracking, readability, comfort and fabric savings still need to be tested with real cloth and real cutting workflows. |
 
 The overlay supports the tailor’s judgement; it does not replace checking measurements, fit, grain or alignment before cutting.
@@ -67,4 +67,4 @@ The stand-in uses a **180 × 90 cm** table and **150 × 80 cm** fabric. The defa
 
 ## License
 
-ChalkLess Unity is licensed under the [MIT License](LICENSE), matching the Lens Studio project. Copyright © 2026 Awodi Abdulmujeeb.
+ChalkLess Unity is licensed under the [MIT License](LICENSE). Copyright © 2026 Awodi Abdulmujeeb.
