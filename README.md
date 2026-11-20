@@ -1,30 +1,70 @@
-# ChalkLess
+# ChalkLess: Cut right the first time
 
-**From body measurements to cutting guides on fabric.**
+**Mixed-reality garment drafting and cutting guidance for tailors and dressmakers.**
 
-ChalkLess is a Unity mixed-reality tailoring prototype. The goal is to let a tailor see a garment pattern at real scale on their own worktable and work through it one cut at a time. The first garment is Buba, and the first headset target is Meta Quest 3.
+Transferring a pattern to fabric takes time. It also leaves room for mistakes: a misplaced fold, a missed seam allowance, or a cut on the wrong line can cost a piece of cloth. ChalkLess aims to put the pattern at real size on the worktable and make the next action clear without taking the tailor’s eyes off the fabric.
 
-## Try the Buba preview
+This repository is the Unity port of the [ChalkLess prototype for Snap Specs](https://github.com/Platinum04/chalkless-lens). The two device targets are **Meta Quest 3** and **[XREAL AURA](https://www.xreal.com/aura), powered by [Android XR](https://www.android.com/xr/)**. These are development targets, not claims of current device support.
 
-1. Open this project in **Unity 6000.6.9f1** with URP and let Package Manager resolve the dependencies.
-2. In the Editor, choose **ChalkLess → Buba Stand-In**. No headset or Play Mode is required.
-3. Use **Back**, **Next**, or the arrow keys to step through fold, measure, neckline, shoulder, sleeve, side seam, and hem. Solid lines show where to cut; dashed lines show where to stitch on the active cut step.
+## The tailoring workflow
 
-The preview draws the default lay against a 180 × 90 cm table and 150 × 80 cm fabric. The default Buba draft is 105 × 70 cm before allowances, with separate front and back folds.
+1. **Choose a garment.** Pick a style and enter the client's measurements manually. The headset does not measure the client.
+2. **Prepare the fabric.** Find the worktable, fold the cloth as directed, and align the full-size pattern with the fold and grain. Manual positioning is planned as a fallback to detection.
+3. **Follow the cutting sequence.** Focus on one edge at a time. The solid line is the cut; the dashed line is the stitch. The pattern accounts for allowances at neck, body and hem edges. Fold and measurement guides are not cuts.
+4. **Review the pieces.** Check the pieces against a final summary. Any fabric-saving figure is an estimate until validated against real cuts.
 
-## What’s built and what’s next
+This is the intended workflow for Unity; not all steps are implemented there yet.
 
-| Available in this repo | Planned |
+## The 16-style collection
+
+The Lens Studio preview is the recipe reference. The table shows the full collection planned for Unity, not a list of styles already ported.
+
+| Style | What the guide covers |
 | --- | --- |
-| Pure C# Buba drafting, sleeve matching, and seam allowances | A full 3D stand-in scene and additional garment recipes |
-| Separate cut and stitch paths, joined seams, and fold clipping | Quest 3 passthrough, table placement, and hand/controller input |
-| Seven-step Unity Editor preview | On-headset fit and usability testing, followed by Android XR exploration |
+| Buba | Top with separate front and back folds, neckline, sleeves and hem |
+| Agbada | Wide robe, sleeve openings and an embroidery-panel guide |
+| Dashiki | V-neck, yoke guide, sleeves and side seams |
+| Long-sleeve kaftan | Neck placket, long sleeves and side slit |
+| Short-sleeve kaftan | Neck placket, short sleeves and side slit |
+| Bubu | Loose gown with an integrated shoulder-and-sleeve outline |
+| Suit | Jacket and trousers, including lapel, collar and waistband |
+| Blazer | Lapel, front and back, and two-piece sleeves |
+| Joggers | Front and back legs, waistband and cuffs |
+| Palazzo trousers | Wide front and back legs and waistband |
+| A-line dress | Armholes, flared sides and hem |
+| Sheath dress | Fitted sides, waist dart marks and hem |
+| Wrap dress | Back, overlapping front, sleeves and tie |
+| Maxi gown | Bodice and full-length skirt |
+| Corset | Six-panel draft with grainline guides |
+| Wrap skirt | Waistband, wrap edges and hem |
 
-The Editor preview is not a shipping headset build. Verify fit, measurements, and alignment before cutting real fabric.
+## Where the Unity build stands
+
+| Area | Status |
+| --- | --- |
+| Drafting and construction | Buba is ported to pure C# with sleeve matching, separate cut and stitch paths, joined allowances and fold clipping. The other 15 recipes are not yet ported. |
+| Editor preview | A top-down stand-in shows the generated Buba lay at scale and lets you move through its seven steps. |
+| Meta Quest 3 | XR packages are declared. Loader and feature setup, passthrough and table alignment still need on-device validation. |
+| XREAL AURA / Android XR | Targeted for the Unity port; build integration and hardware validation are pending. |
+| Tailor pilot | Fit, tracking, readability, comfort and fabric savings still need to be tested with real cloth and real cutting workflows. |
+
+The overlay supports the tailor’s judgement; it does not replace checking measurements, fit, grain or alignment before cutting.
+
+## Run the Editor preview
+
+1. Open the project in **Unity 6000.6.9f1** and let Package Manager resolve dependencies.
+2. Choose **ChalkLess → Buba Stand-In**. No headset or Play Mode is required.
+3. Use **Back**, **Next**, or the arrow keys to walk through fold, measure, neckline, shoulder, sleeve, side seam and hem.
+
+The stand-in uses a **180 × 90 cm** table and **150 × 80 cm** fabric. The default Buba draft is **105 × 70 cm** before seam allowances. For Android development, install **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK** for this Editor through Unity Hub.
 
 ## Project layout
 
-- [Core](Assets/ChalkLess/Core/) — drafting and construction math in centimetres, with no Unity or XR dependencies.
-- [View](Assets/ChalkLess/View/) — Unity Editor preview.
-- [Package manifest](Packages/manifest.json) — URP and declared Quest/XR dependencies. For Android builds, install Unity’s Android Build Support, SDK & NDK Tools, and OpenJDK through Unity Hub.
-- [Development notes](PROGRESS.md) — progress, source parity, and remaining work.
+- [Core](Assets/ChalkLess/Core/) — drafting and construction maths in centimetres, independent of Unity and XR.
+- [View](Assets/ChalkLess/View/) — the Unity Editor stand-in.
+- [Packages](Packages/manifest.json) — URP and declared XR dependencies.
+- [Development notes](PROGRESS.md) — implementation progress and remaining work.
+
+## License
+
+ChalkLess Unity is licensed under the [MIT License](LICENSE), matching the Lens Studio project. Copyright © 2026 Awodi Abdulmujeeb.
