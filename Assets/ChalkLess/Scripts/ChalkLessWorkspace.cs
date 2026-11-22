@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using ChalkLess.Core;
+using ChalkLess.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -56,6 +57,13 @@ namespace ChalkLess
         public string GuideInstruction => !IsGuideVisible ? string.Empty : CanAdvance
             ? (referenceStyle != null ? "Draft preview only. " + referenceStyle.steps[step].label : garment.Instructions[step])
             : (referenceStyle == null ? garment.Pieces : $"{Steps.Length} of {Steps.Length} steps reviewed");
+
+        public int GuideStepCount => Steps.Length;
+        /// <summary>Current step, or the step count once the guide is complete.</summary>
+        public int GuideStepIndex => Mathf.Clamp(step, 0, Steps.Length);
+        public string GuideOverline => !IsGuideVisible ? string.Empty :
+            CanAdvance ? $"{GarmentName}  ·  Step {step + 1} of {Steps.Length}" : GarmentName;
+        public string GuideStepName => !IsGuideVisible ? string.Empty : CanAdvance ? Steps[step] : "Guide complete";
 
         public void NextGuideStep()
         {
@@ -272,8 +280,11 @@ namespace ChalkLess
                     var line = path.GetComponent<LineRenderer>();
                     bool stitch = path.name == "Stitch";
                     line.enabled = !stitch || index == step;
-                    line.startColor = line.endColor = index == step ? (stitch ? Color.white : new Color(0.30f, 1f, 0.65f))
-                        : index < step ? Color.gray : new Color(0.34f, 0.55f, 0.58f);
+                    bool active = index == step;
+                    line.startColor = line.endColor = active
+                        ? (stitch ? ChalkLessTheme.GuideStitch : index == 1 ? ChalkLessTheme.GuideMeasure : ChalkLessTheme.GuideActive)
+                        : index < step ? ChalkLessTheme.GuideDone : ChalkLessTheme.GuideUpcoming;
+                    if (!stitch) line.widthMultiplier = active ? ActiveCutWidth : CutWidth;
                 }
             }
         }
@@ -425,6 +436,8 @@ namespace ChalkLess
 
         // One dash period (12 mm on, 10 mm off) across DashPixels texels, tiled along the line.
         private const float StitchWidth = 0.002f;
+        private const float CutWidth = 0.003f;
+        private const float ActiveCutWidth = 0.005f;
         private const float DashPeriod = 0.022f;
         private const int DashPixels = 22;
         private const int DashOnPixels = 12;
@@ -447,7 +460,8 @@ namespace ChalkLess
             path.transform.SetParent(parent, false);
             var line = path.AddComponent<LineRenderer>();
             line.useWorldSpace = false;
-            line.widthMultiplier = stitch ? StitchWidth : 0.004f;
+            line.widthMultiplier = stitch ? StitchWidth : CutWidth;
+            line.numCapVertices = line.numCornerVertices = 4;
             line.sharedMaterial = stitch ? stitchMaterial : lineMaterial;
             if (stitch)
             {

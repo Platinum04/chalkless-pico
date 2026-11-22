@@ -1,0 +1,179 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.UI;
+
+namespace ChalkLess.UI
+{
+    public enum ButtonKind { Primary, Secondary, Ghost }
+
+    /// <summary>
+    /// Builds world-space panels from <see cref="ChalkLessTheme"/> tokens. Positions are from the parent's top-left
+    /// in millimetres (one canvas unit), so layouts read like the spec.
+    /// </summary>
+    public static class SpatialUI
+    {
+        private const int SpriteSize = 128;
+        private const float SpriteRadius = SpriteSize / 2f;
+        private static Sprite rounded;
+        private static TMP_FontAsset font;
+
+        public static Sprite Rounded => rounded != null ? rounded : rounded = CreateRoundedSprite();
+
+        public static TMP_FontAsset Font => font != null ? font : font =
+            Resources.Load<TMP_FontAsset>("ChalkLessFont") ?? TMP_Settings.defaultFontAsset ??
+            Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+
+        /// <summary>A world-space panel: glass surface, hairline stroke and a fading <see cref="CanvasGroup"/>.</summary>
+        public static RectTransform Panel(string name, Transform anchor, Camera camera, Vector2 size,
+            Vector3 localPosition, Quaternion localRotation, out CanvasGroup group)
+        {
+            var root = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup),
+                typeof(TrackedDeviceGraphicRaycaster), typeof(GraphicRaycaster));
+            root.SetActive(false);
+            var rect = (RectTransform)root.transform;
+            rect.SetParent(anchor, false);
+            rect.localPosition = localPosition;
+            rect.localRotation = localRotation;
+            rect.localScale = Vector3.one * ChalkLessTheme.CanvasScale;
+            rect.sizeDelta = size;
+            var canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = camera;
+            canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
+            var scaler = root.AddComponent<CanvasScaler>();
+            scaler.dynamicPixelsPerUnit = 4;
+            Box(rect, "Stroke", -1, -1, size.x + 2, size.y + 2, ChalkLessTheme.SurfaceStroke, ChalkLessTheme.PanelRadius + 1);
+            Box(rect, "Surface", 0, 0, size.x, size.y, ChalkLessTheme.Surface, ChalkLessTheme.PanelRadius);
+            group = root.GetComponent<CanvasGroup>();
+            EnsureEventSystem(anchor);
+            return rect;
+        }
+
+        public static void EnsureEventSystem(Transform anchor)
+        {
+            if (UnityEngine.Object.FindAnyObjectByType<EventSystem>()) return;
+            var events = new GameObject("Workspace Input", typeof(EventSystem), typeof(XRUIInputModule));
+            events.transform.SetParent(anchor, false);
+        }
+
+        public static RectTransform Node(RectTransform parent, string name, float x, float y, float width, float height)
+        {
+            var child = new GameObject(name, typeof(RectTransform));
+            var rect = (RectTransform)child.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(x + width / 2, -y - height / 2);
+            return rect;
+        }
+
+        /// <summary>A rounded rectangle. A radius of half the height or more draws a pill.</summary>
+        public static Image Box(RectTransform parent, string name, float x, float y, float width, float height, Color color, float radius)
+        {
+            var image = Node(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
+            image.sprite = Rounded;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = SpriteRadius / Mathf.Max(0.5f, Mathf.Min(radius, Mathf.Min(width, height) / 2));
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        public static TextMeshProUGUI Text(RectTransform parent, string text, float x, float y, float width, float height,
+            float size, Color color, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
+        {
+            var label = Node(parent, "Text", x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = Font;
+            label.fontSize = size;
+            label.fontStyle = style;
+            label.color = color;
+            label.alignment = align;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.raycastTarget = false;
+            label.text = text;
+            return label;
+        }
+
+        public static Button Button(RectTransform parent, string caption, float x, float y, float width, float height,
+            ButtonKind kind, Action onClick, bool repeatWhileHeld = false, float fontSize = ChalkLessTheme.Label)
+        {
+            var (normal, hover, pressed) = kind switch
+            {
+                ButtonKind.Primary => (ChalkLessTheme.Primary, ChalkLessTheme.PrimaryHover, ChalkLessTheme.PrimaryPressed),
+                ButtonKind.Secondary => (ChalkLessTheme.SurfaceRaised, ChalkLessTheme.SurfaceRaisedHover, ChalkLessTheme.SurfaceSunken),
+                _ => (new Color(1, 1, 1, 0), new Color(1, 1, 1, 0.08f), new Color(1, 1, 1, 0.04f))
+            };
+            var image = Box(parent, caption, x, y, width, height, normal, height / 2);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = image;
+            button.onClick.AddListener(() => onClick());
+            var label = Text((RectTransform)image.transform, caption, 0, 0, width, height, fontSize,
+                ChalkLessTheme.TextPrimary, FontStyles.Bold, TextAlignmentOptions.Center);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            var feedback = image.gameObject.AddComponent<SpatialButtonFeedback>();
+            feedback.Configure(button, image, label, normal, hover, pressed, repeatWhileHeld);
+            return button;
+        }
+
+        /// <summary>Segmented step progress: one rounded tick per step, filled up to and including the current one.</summary>
+        public static Image[] Progress(RectTransform parent, int count, float x, float y, float width, float height = 4)
+        {
+            var ticks = new Image[count];
+            float gap = 4;
+            float tick = (width - gap * (count - 1)) / Mathf.Max(1, count);
+            for (int index = 0; index < count; index++)
+                ticks[index] = Box(parent, "Tick", x + index * (tick + gap), y, tick, height, ChalkLessTheme.SurfaceRaised, height / 2);
+            return ticks;
+        }
+
+        public static void SetProgress(Image[] ticks, int current)
+        {
+            for (int index = 0; index < ticks.Length; index++)
+                ticks[index].color = index < current ? ChalkLessTheme.TextSecondary
+                    : index == current ? ChalkLessTheme.Primary : ChalkLessTheme.SurfaceRaised;
+        }
+
+        /// <summary>Fades a panel's group in or out; returns whether it is (becoming) visible.</summary>
+        public static void Fade(CanvasGroup group, bool visible)
+        {
+            float target = visible ? 1 : 0;
+            group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / ChalkLessTheme.Fade);
+            group.interactable = visible;
+            group.blocksRaycasts = visible;
+        }
+
+        private static Sprite CreateRoundedSprite()
+        {
+            var texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontSave
+            };
+            var pixels = new Color32[SpriteSize * SpriteSize];
+            for (int y = 0; y < SpriteSize; y++)
+            for (int x = 0; x < SpriteSize; x++)
+            {
+                float dx = Mathf.Max(0, Mathf.Abs(x + 0.5f - SpriteRadius) - 0.5f);
+                float dy = Mathf.Max(0, Mathf.Abs(y + 0.5f - SpriteRadius) - 0.5f);
+                float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                byte alpha = (byte)(Mathf.Clamp01(SpriteRadius - 1 - distance + 0.5f) * 255);
+                pixels[y * SpriteSize + x] = new Color32(255, 255, 255, alpha);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            float border = SpriteRadius - 1;
+            var sprite = Sprite.Create(texture, new Rect(0, 0, SpriteSize, SpriteSize), new Vector2(0.5f, 0.5f), 100, 0,
+                SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+            sprite.hideFlags = HideFlags.DontSave;
+            return sprite;
+        }
+    }
+}

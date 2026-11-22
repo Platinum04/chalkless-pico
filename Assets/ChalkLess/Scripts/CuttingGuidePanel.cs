@@ -1,113 +1,81 @@
+using ChalkLess.UI;
+using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit.UI;
 
 namespace ChalkLess
 {
+    /// <summary>
+    /// The step guide lying flat on the far edge of the worktable: segmented progress, step title and instruction,
+    /// with Back and Next sized for a gloved or chalky fingertip.
+    /// </summary>
     public sealed class CuttingGuidePanel : MonoBehaviour
     {
+        private const float Width = 640;
+        private const float Height = 156;
+        private const float Pad = ChalkLessTheme.Padding;
+
         [SerializeField] private ChalkLessWorkspace workspace;
         [SerializeField] private CanvasGroup controls;
-        [SerializeField] private Text title;
-        [SerializeField] private Text instruction;
+        [SerializeField] private TextMeshProUGUI overline;
+        [SerializeField] private TextMeshProUGUI title;
+        [SerializeField] private TextMeshProUGUI instruction;
         [SerializeField] private Button back;
         [SerializeField] private Button next;
+        private RectTransform progressRoot;
+        private Image[] progress;
+        private int progressCount = -1;
 
         public static GameObject Create(ChalkLessWorkspace workspace, Transform anchor, Camera camera)
         {
-            var root = new GameObject("Cutting Guide Panel", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup),
-                typeof(TrackedDeviceGraphicRaycaster), typeof(GraphicRaycaster));
-            root.SetActive(false);
-            var rect = (RectTransform)root.transform;
-            rect.SetParent(anchor, false);
-            rect.localPosition = new Vector3(0, 0.015f, 0.56f);
-            rect.localRotation = Quaternion.Euler(90, 0, 0);
-            rect.localScale = Vector3.one * 0.0015f;
-            rect.sizeDelta = new Vector2(540, 125);
-            var canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.worldCamera = camera;
-            var background = Add<Image>(rect, "Background", Vector2.zero, rect.sizeDelta);
-            background.color = new Color(0.035f, 0.10f, 0.13f);
-            background.raycastTarget = false;
-            var panel = root.AddComponent<CuttingGuidePanel>();
+            var rect = SpatialUI.Panel("Cutting Guide Panel", anchor, camera, new Vector2(Width, Height),
+                new Vector3(0, 0.015f, 0.56f), Quaternion.Euler(90, 0, 0), out var group);
+            group.alpha = 0;
+            var panel = rect.gameObject.AddComponent<CuttingGuidePanel>();
             panel.workspace = workspace;
-            panel.controls = root.GetComponent<CanvasGroup>();
-            panel.title = AddLabel(rect, "Step", new Vector2(0, 45), new Vector2(510, 25), 20);
-            panel.instruction = AddLabel(rect, "Instruction", new Vector2(0, 10), new Vector2(510, 42), 17);
-            panel.back = AddButton(rect, "Back", -135);
-            panel.next = AddButton(rect, "Next", 135);
-            if (!FindAnyObjectByType<EventSystem>())
-            {
-                var events = new GameObject("Workspace Input", typeof(EventSystem), typeof(XRUIInputModule));
-                events.transform.SetParent(anchor, false);
-            }
-            root.SetActive(true);
-            return root;
-        }
-
-        private static T Add<T>(RectTransform parent, string name, Vector2 position, Vector2 size) where T : Component
-        {
-            var child = new GameObject(name, typeof(RectTransform));
-            var rect = (RectTransform)child.transform;
-            rect.SetParent(parent, false);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            return child.AddComponent<T>();
-        }
-
-        private static Text AddLabel(RectTransform parent, string name, Vector2 position, Vector2 size, int fontSize)
-        {
-            var label = Add<Text>(parent, name, position, size);
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontSize = fontSize;
-            label.color = Color.white;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.raycastTarget = false;
-            return label;
-        }
-
-        private static Button AddButton(RectTransform parent, string caption, float offset)
-        {
-            var image = Add<Image>(parent, caption, new Vector2(offset, -40), new Vector2(220, 34));
-            image.color = new Color(0.12f, 0.36f, 0.37f);
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            AddLabel((RectTransform)image.transform, "Label", Vector2.zero, new Vector2(220, 34), 19).text = caption;
-            return button;
+            panel.controls = group;
+            float textWidth = Width - 2 * Pad - 260;
+            panel.progressRoot = SpatialUI.Node(rect, "Progress", 0, 0, Width, Height);
+            panel.overline = SpatialUI.Text(rect, "", Pad, 34, textWidth, 16, ChalkLessTheme.Overline, ChalkLessTheme.TextSecondary,
+                FontStyles.Bold);
+            panel.overline.characterSpacing = 8;
+            panel.title = SpatialUI.Text(rect, "", Pad, 52, textWidth, 32, 24, ChalkLessTheme.TextPrimary, FontStyles.Bold);
+            panel.instruction = SpatialUI.Text(rect, "", Pad, 86, textWidth, 52, ChalkLessTheme.Body, ChalkLessTheme.TextSecondary);
+            panel.instruction.alignment = TextAlignmentOptions.TopLeft;
+            const float buttonHeight = 64;
+            float buttonY = 34 + (Height - 34 - Pad - buttonHeight) / 2;
+            panel.back = SpatialUI.Button(rect, "Back", Width - Pad - 244, buttonY, 104, buttonHeight, ButtonKind.Secondary,
+                workspace.PreviousGuideStep);
+            panel.next = SpatialUI.Button(rect, "Next", Width - Pad - 132, buttonY, 132, buttonHeight, ButtonKind.Primary,
+                workspace.NextGuideStep);
+            rect.gameObject.SetActive(true);
+            return rect.gameObject;
         }
 
         private void OnEnable()
         {
-            if (!workspace || !controls || !title || !instruction || !back || !next)
+            if (!workspace || !controls || !title || !instruction || !back || !next || !progressRoot)
             {
                 Debug.LogError("Cutting guide panel references must be assigned.", this);
                 enabled = false;
-                return;
             }
-            back.onClick.AddListener(workspace.PreviousGuideStep);
-            next.onClick.AddListener(workspace.NextGuideStep);
-            Refresh();
         }
 
-        private void OnDisable()
-        {
-            if (!workspace) return;
-            if (back) back.onClick.RemoveListener(workspace.PreviousGuideStep);
-            if (next) next.onClick.RemoveListener(workspace.NextGuideStep);
-        }
-
-        private void LateUpdate() => Refresh();
-
-        private void Refresh()
+        private void LateUpdate()
         {
             bool visible = workspace.IsGuideVisible;
-            controls.alpha = visible ? 1 : 0;
-            controls.interactable = visible;
-            controls.blocksRaycasts = visible;
+            SpatialUI.Fade(controls, visible);
             if (!visible) return;
-            title.text = workspace.GuideTitle;
+            int count = workspace.GuideStepCount;
+            if (count != progressCount)
+            {
+                progressCount = count;
+                for (int index = progressRoot.childCount - 1; index >= 0; index--) Destroy(progressRoot.GetChild(index).gameObject);
+                progress = SpatialUI.Progress(progressRoot, count, Pad, 18, Width - 2 * Pad);
+            }
+            SpatialUI.SetProgress(progress, workspace.GuideStepIndex);
+            overline.text = workspace.GuideOverline.ToUpperInvariant();
+            title.text = workspace.GuideStepName;
             instruction.text = workspace.GuideInstruction;
             next.interactable = workspace.CanAdvance;
         }
