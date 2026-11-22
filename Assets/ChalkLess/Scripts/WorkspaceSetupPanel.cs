@@ -169,12 +169,30 @@ namespace ChalkLess
                 var caption = toggle.GetComponentInChildren<Text>();
                 refreshers.Add(() => caption.text = (workspace.FitReviewed ? "[x]  " : "[  ]  ") + workspace.FitCheckLabel);
             }
+            if (workspace.CanAdjustLayout) BuildLayoutControls(Height - 150);
             float half = (Width - 32 - 8) / 2;
             var start = AddButton(workspace.IsReferencePreview ? "Review sample steps" : "Start cutting guide",
                 16 + half + 8, Height - 56, half, 42, AccentColor, workspace.StartGuide, 17);
             refreshers.Add(() => start.interactable = workspace.CanStartGuide);
             if (workspace.IsReferencePreview) AddButton("Back to garments", 16, Height - 56, half, 42, ButtonColor, workspace.ShowGarments, 17);
             else AddButton("Edit measurements", 16, Height - 56, half, 42, ButtonColor, workspace.EditMeasurements, 17);
+        }
+
+        private void BuildLayoutControls(float y)
+        {
+            var label = Label("", 16, y, Width - 32, 24, 15);
+            refreshers.Add(() => label.text = workspace.LayoutLabel);
+            double step = ChalkLessWorkspace.NudgeCm;
+            var actions = new (string Caption, Action OnClick)[]
+            {
+                ("Turn", workspace.RotateLayout), ("Mirror", workspace.MirrorLayout), ("Centre", workspace.CentreLayout),
+                ("Left", () => workspace.NudgeLayout(-step, 0)), ("Away", () => workspace.NudgeLayout(0, -step)),
+                ("Near", () => workspace.NudgeLayout(0, step)), ("Right", () => workspace.NudgeLayout(step, 0))
+            };
+            const float gap = 6;
+            float cell = (Width - 32 - gap * (actions.Length - 1)) / actions.Length;
+            for (int index = 0; index < actions.Length; index++)
+                AddButton(actions[index].Caption, 16 + index * (cell + gap), y + 28, cell, 36, ButtonColor, actions[index].OnClick, 15);
         }
 
         // ---- UI construction (positions are from the panel's top-left, in canvas units) ----

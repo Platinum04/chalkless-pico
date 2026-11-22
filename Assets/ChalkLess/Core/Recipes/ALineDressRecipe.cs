@@ -20,9 +20,8 @@ namespace ChalkLess.Core
         {
             if (cut.LengthCm <= StandInFabric.LengthCm || cut.LengthCm <= cut.WidthCm)
                 return (cut.WidthCm, cut.LengthCm, cut.CutSteps, cut.StitchSteps, null);
-            Point[][][] Turn(Point[][][] steps) => steps.Select(group => group.Select(path => path.Select(point =>
-                (point.Item2, cut.WidthCm - point.Item1)).ToArray()).ToArray()).ToArray();
-            return (cut.LengthCm, cut.WidthCm, Turn(cut.CutSteps), Turn(cut.StitchSteps), null);
+            return (cut.LengthCm, cut.WidthCm, PatternLayout.Turn(cut.CutSteps, cut.WidthCm),
+                PatternLayout.Turn(cut.StitchSteps, cut.WidthCm), null);
         }
 
         public static (double WidthCm, double LengthCm, Point[][][] StitchDraft)

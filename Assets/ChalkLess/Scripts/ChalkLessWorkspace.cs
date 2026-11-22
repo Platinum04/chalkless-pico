@@ -28,11 +28,17 @@ namespace ChalkLess
         private const int SelectGarment = -2;
         private const int EnterMeasurements = -1;
         private const int ReviewPattern = -3;
+        public const double NudgeCm = 1;
         private string[] measurements;
         private string measurementError;
         private string dimensions;
         private string fitWarning;
         private bool fitReviewed;
+        private PatternDraft draft;
+        private LayoutPlacement placement;
+        // Added to every measured guide path; reference previews always stay centred.
+        private double offsetXCm;
+        private double offsetYCm;
         private GameObject cuttingPanel;
         private GameObject setupPanel;
 
@@ -154,6 +160,21 @@ namespace ChalkLess
                     GUILayout.Label("Review " + GarmentName + " layout");
                     GUILayout.Label(dimensions, GUI.skin.box);
                     GUILayout.Label(LayNote, GUI.skin.box);
+                    if (CanAdjustLayout)
+                    {
+                        GUILayout.Label(LayoutLabel);
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Turn")) RotateLayout();
+                        if (GUILayout.Button("Mirror")) MirrorLayout();
+                        if (GUILayout.Button("Centre")) CentreLayout();
+                        GUILayout.EndHorizontal();
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Left")) NudgeLayout(-NudgeCm, 0);
+                        if (GUILayout.Button("Away")) NudgeLayout(0, -NudgeCm);
+                        if (GUILayout.Button("Near")) NudgeLayout(0, NudgeCm);
+                        if (GUILayout.Button("Right")) NudgeLayout(NudgeCm, 0);
+                        GUILayout.EndHorizontal();
+                    }
                     if (!string.IsNullOrEmpty(fitWarning))
                     {
                         GUILayout.Label(fitWarning, GUI.skin.box);
@@ -287,15 +308,46 @@ namespace ChalkLess
             }
             measurementError = garment.Validate(values);
             if (measurementError != null) return false;
-            var (widthCm, lengthCm, cutSteps, stitchSteps, warning) = garment.Cut(values);
-            dimensions = $"Cut layout: {widthCm:0.#} × {lengthCm:0.#} cm";
-            if (!StandInFabric.Fits(widthCm, lengthCm))
+            var cut = garment.Cut(values);
+            var fitted = PatternLayout.AutoFit(cut);
+            if (fitted == null)
             {
-                measurementError = dimensions + $". This exceeds the {StandInFabric.WidthCm:0} × {StandInFabric.LengthCm:0} cm stand-in fabric.";
+                measurementError = $"Cut layout: {cut.WidthCm:0.#} × {cut.LengthCm:0.#} cm. This exceeds the " +
+                    $"{StandInFabric.WidthCm:0} × {StandInFabric.LengthCm:0} cm stand-in fabric either way round.";
                 return false;
             }
-            fitWarning = warning;
+            draft = cut;
+            placement = fitted.Value;
+            fitWarning = cut.FitWarning;
             fitReviewed = false;
+            BuildLayoutGuides();
+            return true;
+        }
+
+        // ---- Layout placement (review stage only, so guide steps never move mid-cut) ----
+        public bool CanAdjustLayout => Stage == SetupStage.Review && referenceStyle == null && draft != null;
+        public string LayoutLabel => !CanAdjustLayout ? string.Empty :
+            $"Turned {placement.QuarterTurns * 90}°{(placement.Mirrored ? ", mirrored" : string.Empty)}, " +
+            $"offset {placement.OffsetXCm:+0;-0;0} / {placement.OffsetYCm:+0;-0;0} cm";
+
+        public void RotateLayout() => SetPlacement(PatternLayout.Rotate(draft, placement));
+        public void MirrorLayout() => SetPlacement(placement.WithMirror(!placement.Mirrored));
+        public void NudgeLayout(double dxCm, double dyCm) => SetPlacement(PatternLayout.Nudge(draft, placement, dxCm, dyCm));
+        public void CentreLayout() => SetPlacement(placement.WithOffset(0, 0));
+
+        private void SetPlacement(LayoutPlacement next)
+        {
+            if (!CanAdjustLayout || next.Equals(placement)) return;
+            placement = next;
+            BuildLayoutGuides();
+        }
+
+        private void BuildLayoutGuides()
+        {
+            var (widthCm, lengthCm, cutSteps, stitchSteps, _) = PatternLayout.Apply(draft, placement);
+            dimensions = $"Cut layout: {widthCm:0.#} × {lengthCm:0.#} cm";
+            offsetXCm = placement.OffsetXCm;
+            offsetYCm = placement.OffsetYCm;
             ClearGuideObjects();
             for (int index = 0; index < Steps.Length; index++)
             {
@@ -305,7 +357,6 @@ namespace ChalkLess
                 foreach (var path in stitchSteps[index]) AddPath(group, path, true, widthCm, lengthCm);
                 if (index == 1) AddLayoutDimensions(group, widthCm, lengthCm);
             }
-            return true;
         }
 
         private void ClearGuideObjects()
@@ -323,6 +374,8 @@ namespace ChalkLess
         private void OpenReferenceStyle(ReferenceStylePreview style)
         {
             ClearGuideObjects();
+            draft = null;
+            offsetXCm = offsetYCm = 0;
             referenceStyle = style;
             referenceSteps = style.steps.Select(sample => sample.title).ToArray();
             fitWarning = null;
@@ -363,7 +416,8 @@ namespace ChalkLess
         private void AddPath(Transform parent, (double X, double Y)[] points, bool stitch, double width, double length)
         {
             Vector3 Position((double X, double Y) point) =>
-                new Vector3((float)(point.X - width / 2) * 0.01f, stitch ? 0.005f : 0.004f, (float)(length / 2 - point.Y) * 0.01f);
+                new Vector3((float)(point.X - width / 2 + offsetXCm) * 0.01f, stitch ? 0.005f : 0.004f,
+                    (float)(length / 2 - point.Y - offsetYCm) * 0.01f);
             var line = CreateLine(parent, stitch);
             line.positionCount = points.Length;
             for (int index = 0; index < points.Length; index++) line.SetPosition(index, Position(points[index]));
