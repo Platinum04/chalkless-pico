@@ -78,5 +78,21 @@ namespace ChalkLess.Core.Tests
             Assert.That(turned.QuarterTurns, Is.EqualTo(1));
             Assert.That(turned.OffsetYCm, Is.EqualTo((StandInFabric.LengthCm - 60) / 2));
         }
+            [Test]
+        public void CustomFabricChangesFitAndClamp()
+        {
+            var narrow = new FabricSize(114, 90);
+            Assert.That(PatternLayout.AutoFit(Box(120, 80), narrow), Is.Null);
+            Assert.That(PatternLayout.AutoFit(Box(85, 100)), Is.Null);
+            var moved = PatternLayout.Nudge(Box(100, 70), LayoutPlacement.Identity, 500, 500, narrow);
+            Assert.That((moved.OffsetXCm, moved.OffsetYCm), Is.EqualTo((7d, 10d)));
+        }
+
+        [Test]
+        public void FabricSizeStaysWithinTheTable()
+        {
+            var fabric = new FabricSize(1000, 1);
+            Assert.That((fabric.WidthCm, fabric.LengthCm), Is.EqualTo((FabricSize.MaxWidthCm, FabricSize.MinLengthCm)));
+        }
     }
 }

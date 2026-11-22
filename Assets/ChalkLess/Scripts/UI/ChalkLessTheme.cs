@@ -34,6 +34,8 @@ namespace ChalkLess.UI
         public static readonly Color GuideDone = new Color(0.55f, 0.57f, 0.60f, 0.55f);
         public static readonly Color GuideUpcoming = new Color(0.66f, 0.68f, 0.71f, 0.85f);
         public static readonly Color GuideMeasure = Hex(0x45BD62);
+        /// <summary>Transfer marks (fold brackets, grainlines): chalked, never cut.</summary>
+        public static readonly Color GuideMark = Hex(0xF7B928);
 
         // ---- Shape (mm) ----
         public const float PanelRadius = 24;

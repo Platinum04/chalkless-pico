@@ -10,4 +10,6 @@ Layouts now auto-turn to fit the 150 x 80 cm fabric (`PatternLayout`). In the wo
 
 Headset panels follow Meta Horizon OS spatial design through one token set (`ChalkLessTheme`) and kit (`SpatialUI`): dark glass surfaces, Meta blue primary actions, pill buttons sized in millimetres, eased hover/press states, haptic ticks and a click sound. Pattern guides use the same palette: blue for the active cut, white dashed stitch, green measuring guides. The desktop OnGUI fallback is unchanged.
 
-Measurement marks, other styles, the interactive 3D scene and Quest wiring remain pending.
+Transfer marks (`PatternMarks`) add an amber "place on fold" bracket beside every fold and a grainline arrow on each closed piece cut off the fold; they turn and mirror with the layout. The fabric size is adjustable on the review screen (60–180 × 40–90 cm, saved per device), and client measurements can be saved, loaded and deleted (JSON in persistentDataPath, named with the headset keyboard).
+
+Notches, piece labels, real recipes for the sample-only styles, the interactive 3D scene and Quest wiring remain pending.

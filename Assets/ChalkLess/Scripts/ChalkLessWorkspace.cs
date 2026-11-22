@@ -29,6 +29,7 @@ namespace ChalkLess
         private const int SelectGarment = -2;
         private const int EnterMeasurements = -1;
         private const int ReviewPattern = -3;
+        private const int ChooseClient = -4;
         public const double NudgeCm = 1;
         private string[] measurements;
         private string measurementError;
@@ -47,7 +48,7 @@ namespace ChalkLess
         private string GarmentName => referenceStyle?.name ?? garment.Name;
         private string[] Steps => referenceStyle != null ? referenceSteps : garment.Steps;
 
-        public enum SetupStage { None, Garments, Measurements, Review }
+        public enum SetupStage { None, Garments, Measurements, Review, Clients }
 
         // ---- Cutting guide ----
         public bool IsGuideVisible => step >= 0;
@@ -77,9 +78,10 @@ namespace ChalkLess
 
         // ---- Setup (garment choice, measurements, review) ----
         public SetupStage Stage => step == SelectGarment ? SetupStage.Garments : step == EnterMeasurements ? SetupStage.Measurements
+            : step == ChooseClient ? SetupStage.Clients
             : step == ReviewPattern ? SetupStage.Review : SetupStage.None;
         /// <summary>Changes whenever the setup panel's layout (not just its values) must be rebuilt.</summary>
-        public string SetupKey => $"{Stage}|{GarmentName}|{measurements?.Length}|{fitWarning != null}|{referenceStyle != null}";
+        public string SetupKey => $"{Stage}|{GarmentName}|{measurements?.Length}|{fitWarning != null}|{referenceStyle != null}|{clientsVersion}";
         public string Garment => GarmentName;
         public int GarmentCount => GarmentCatalog.All.Count;
         public string GarmentLabel(int index) => GarmentCatalog.All[index].Name;
@@ -160,9 +162,25 @@ namespace ChalkLess
                     }
                     if (!string.IsNullOrEmpty(measurementError)) GUILayout.Label(measurementError);
                     if (GUILayout.Button("Reset defaults")) ResetMeasurements();
+                    if (GUILayout.Button("Save client")) SaveClient();
+                    if (GUILayout.Button("Saved clients")) ShowClients();
                     if (GUILayout.Button("Preview pattern")) PreviewPattern();
                     if (GUILayout.Button("Back to garments")) ShowGarments();
                     GUILayout.EndScrollView();
+                    break;
+                case SetupStage.Clients:
+                    GUILayout.Label("Saved clients");
+                    scroll = GUILayout.BeginScrollView(scroll);
+                    for (int index = 0; index < ClientCount; index++)
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button(ClientName(index) + "  |  " + ClientDetail(index), GUILayout.Height(30))) LoadClient(index);
+                        if (GUILayout.Button("Delete", GUILayout.Width(60), GUILayout.Height(30))) DeleteClient(index);
+                        GUILayout.EndHorizontal();
+                    }
+                    if (ClientCount == 0) GUILayout.Label("No saved clients yet.");
+                    GUILayout.EndScrollView();
+                    if (GUILayout.Button("Back to measurements")) EditMeasurements();
                     break;
                 case SetupStage.Review:
                     GUILayout.Label("Review " + GarmentName + " layout");
@@ -171,6 +189,13 @@ namespace ChalkLess
                     if (CanAdjustLayout)
                     {
                         GUILayout.Label(LayoutLabel);
+                        GUILayout.BeginHorizontal();
+                        GUILayout.Label("Fabric " + FabricLabel);
+                        if (GUILayout.Button("W-")) AdjustFabric(-FabricStepCm, 0);
+                        if (GUILayout.Button("W+")) AdjustFabric(FabricStepCm, 0);
+                        if (GUILayout.Button("L-")) AdjustFabric(0, -FabricStepCm);
+                        if (GUILayout.Button("L+")) AdjustFabric(0, FabricStepCm);
+                        GUILayout.EndHorizontal();
                         GUILayout.BeginHorizontal();
                         if (GUILayout.Button("Turn")) RotateLayout();
                         if (GUILayout.Button("Mirror")) MirrorLayout();
@@ -234,6 +259,11 @@ namespace ChalkLess
                 workspaceCamera = desktop != null ? desktop : Camera.main;
                 panelCamera = workspaceCamera;
             }
+            fabricObject = patternGuides.parent.Find("Fabric");
+            fabric = new FabricSize(PlayerPrefs.GetFloat(FabricWidthKey, (float)StandInFabric.WidthCm),
+                PlayerPrefs.GetFloat(FabricLengthKey, (float)StandInFabric.LengthCm));
+            ApplyFabricObject();
+            clients = ClientProfiles.Load();
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
             stitchMaterial = new Material(lineMaterial) { mainTexture = CreateDashTexture() };
             ResetMeasurements();
@@ -278,6 +308,13 @@ namespace ChalkLess
                 foreach (Transform path in group)
                 {
                     var line = path.GetComponent<LineRenderer>();
+                    if (line == null) continue;
+                    if (path.name == MarkName)
+                    {
+                        line.startColor = line.endColor = index > step && step >= 0
+                            ? ChalkLessTheme.GuideMark * new Color(1, 1, 1, 0.6f) : ChalkLessTheme.GuideMark;
+                        continue;
+                    }
                     bool stitch = path.name == "Stitch";
                     line.enabled = !stitch || index == step;
                     bool active = index == step;
@@ -320,11 +357,11 @@ namespace ChalkLess
             measurementError = garment.Validate(values);
             if (measurementError != null) return false;
             var cut = garment.Cut(values);
-            var fitted = PatternLayout.AutoFit(cut);
+            var fitted = PatternLayout.AutoFit(cut, fabric);
             if (fitted == null)
             {
                 measurementError = $"Cut layout: {cut.WidthCm:0.#} × {cut.LengthCm:0.#} cm. This exceeds the " +
-                    $"{StandInFabric.WidthCm:0} × {StandInFabric.LengthCm:0} cm stand-in fabric either way round.";
+                    $"{fabric.WidthCm:0} × {fabric.LengthCm:0} cm fabric either way round.";
                 return false;
             }
             draft = cut;
@@ -335,15 +372,103 @@ namespace ChalkLess
             return true;
         }
 
+        // ---- Fabric size ----
+        private const string FabricWidthKey = "ChalkLess.FabricWidthCm";
+        private const string FabricLengthKey = "ChalkLess.FabricLengthCm";
+        public const double FabricStepCm = 5;
+        private FabricSize fabric = FabricSize.StandIn;
+        private Transform fabricObject;
+
+        public string FabricLabel => $"{fabric.WidthCm:0} × {fabric.LengthCm:0} cm";
+
+        /// <summary>Resizes the fabric. Refused when the current layout would no longer fit either way round.</summary>
+        public void AdjustFabric(double dWidthCm, double dLengthCm)
+        {
+            var next = new FabricSize(fabric.WidthCm + dWidthCm, fabric.LengthCm + dLengthCm);
+            LayoutPlacement? fitted = draft == null ? LayoutPlacement.Identity
+                : PatternLayout.Fits(draft, placement, next) ? PatternLayout.Clamp(draft, placement, next) : PatternLayout.AutoFit(draft, next);
+            if (fitted == null) return;
+            fabric = next;
+            PlayerPrefs.SetFloat(FabricWidthKey, (float)fabric.WidthCm);
+            PlayerPrefs.SetFloat(FabricLengthKey, (float)fabric.LengthCm);
+            ApplyFabricObject();
+            if (draft == null || referenceStyle != null) return;
+            placement = PatternLayout.Clamp(draft, fitted.Value, fabric);
+            BuildLayoutGuides();
+        }
+
+        private void ApplyFabricObject()
+        {
+            if (fabricObject == null) return;
+            var scale = fabricObject.localScale;
+            fabricObject.localScale = new Vector3((float)fabric.WidthCm * 0.01f, scale.y, (float)fabric.LengthCm * 0.01f);
+        }
+
+        // ---- Client profiles ----
+        private ClientProfiles clients;
+        private int clientsVersion;
+        private TouchScreenKeyboard nameKeyboard;
+
+        public int ClientCount => clients?.Count ?? 0;
+        public string ClientName(int index) => clients[index].name;
+        public string ClientDetail(int index) =>
+            $"{clients[index].garment}  ·  {new DateTime(clients[index].savedTicks, DateTimeKind.Utc).ToLocalTime():d MMM}";
+        public void ShowClients() => step = ChooseClient;
+
+        public void LoadClient(int index)
+        {
+            var profile = clients[index];
+            var definition = GarmentCatalog.All.FirstOrDefault(entry => entry.Name == profile.garment);
+            if (definition == null || profile.values.Length != definition.Defaults.Length) return;
+            referenceStyle = null;
+            garment = definition;
+            measurements = Array.ConvertAll(profile.values, value => value.ToString());
+            measurementError = null;
+            step = EnterMeasurements;
+        }
+
+        public void DeleteClient(int index)
+        {
+            clients.Delete(index);
+            clientsVersion++;
+        }
+
+        /// <summary>Saves the current measurements; on a headset the system keyboard asks for the client's name first.</summary>
+        public void SaveClient()
+        {
+            if (Array.Exists(measurements, value => !int.TryParse(value, out _)))
+            {
+                measurementError = "Fix the measurements before saving.";
+                return;
+            }
+            if (TouchScreenKeyboard.isSupported)
+                nameKeyboard = TouchScreenKeyboard.Open(clients.NextDefaultName(), TouchScreenKeyboardType.Default, false, false, false, false, "Client name");
+            else StoreClient(clients.NextDefaultName());
+        }
+
+        private void StoreClient(string name)
+        {
+            clients.Save(name, garment.Name, Array.ConvertAll(measurements, int.Parse));
+            clientsVersion++;
+            measurementError = $"Saved for {(string.IsNullOrWhiteSpace(name) ? "client" : name.Trim())}.";
+        }
+
+        private void Update()
+        {
+            if (nameKeyboard == null || nameKeyboard.status == TouchScreenKeyboard.Status.Visible) return;
+            if (nameKeyboard.status == TouchScreenKeyboard.Status.Done) StoreClient(nameKeyboard.text);
+            nameKeyboard = null;
+        }
+
         // ---- Layout placement (review stage only, so guide steps never move mid-cut) ----
         public bool CanAdjustLayout => Stage == SetupStage.Review && referenceStyle == null && draft != null;
         public string LayoutLabel => !CanAdjustLayout ? string.Empty :
             $"Turned {placement.QuarterTurns * 90}°{(placement.Mirrored ? ", mirrored" : string.Empty)}, " +
             $"offset {placement.OffsetXCm:+0;-0;0} / {placement.OffsetYCm:+0;-0;0} cm";
 
-        public void RotateLayout() => SetPlacement(PatternLayout.Rotate(draft, placement));
+        public void RotateLayout() => SetPlacement(PatternLayout.Rotate(draft, placement, fabric));
         public void MirrorLayout() => SetPlacement(placement.WithMirror(!placement.Mirrored));
-        public void NudgeLayout(double dxCm, double dyCm) => SetPlacement(PatternLayout.Nudge(draft, placement, dxCm, dyCm));
+        public void NudgeLayout(double dxCm, double dyCm) => SetPlacement(PatternLayout.Nudge(draft, placement, dxCm, dyCm, fabric));
         public void CentreLayout() => SetPlacement(placement.WithOffset(0, 0));
 
         private void SetPlacement(LayoutPlacement next)
@@ -359,6 +484,7 @@ namespace ChalkLess
             dimensions = $"Cut layout: {widthCm:0.#} × {lengthCm:0.#} cm";
             offsetXCm = placement.OffsetXCm;
             offsetYCm = placement.OffsetYCm;
+            var marks = PatternLayout.Apply(PatternMarks.For(draft), draft, placement);
             ClearGuideObjects();
             for (int index = 0; index < Steps.Length; index++)
             {
@@ -367,8 +493,45 @@ namespace ChalkLess
                 foreach (var path in cutSteps[index]) AddPath(group, path, false, widthCm, lengthCm);
                 foreach (var path in stitchSteps[index]) AddPath(group, path, true, widthCm, lengthCm);
                 if (index == 1) AddLayoutDimensions(group, widthCm, lengthCm);
+                foreach (var mark in marks)
+                    if (mark.Step == index) AddMark(group, mark, widthCm, lengthCm);
             }
         }
+
+        private const string MarkName = "Mark";
+        private const float MarkWidth = 0.002f;
+        private const float MarkLabelHeight = 0.12f; // TextMeshPro 3D font size: about 1.2 cm cap height.
+
+        private void AddMark(Transform group, PatternMark mark, double width, double length)
+        {
+            foreach (var path in mark.Paths)
+            {
+                AddPath(group, path, false, width, length);
+                var line = group.GetChild(group.childCount - 1);
+                line.name = MarkName;
+                line.GetComponent<LineRenderer>().widthMultiplier = MarkWidth;
+            }
+            if (string.IsNullOrEmpty(mark.Label)) return;
+            var label = new GameObject(mark.Label, typeof(RectTransform)).AddComponent<TMPro.TextMeshPro>();
+            label.transform.SetParent(group, false);
+            label.transform.localPosition = TablePoint(mark.LabelAt, 0.004f, width, length);
+            // Drafting Y runs down the fabric, i.e. towards the tailor (-Z). Read left to right, or away from the tailor.
+            var direction = new Vector2((float)mark.LabelDirection.Item1, -(float)mark.LabelDirection.Item2);
+            if (direction.x < -0.01f || (Mathf.Abs(direction.x) <= 0.01f && direction.y < 0)) direction = -direction;
+            label.transform.localRotation = Quaternion.Euler(90, -Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, 0);
+            label.rectTransform.sizeDelta = new Vector2(0.4f, 0.03f);
+            label.font = SpatialUI.Font;
+            label.fontSize = MarkLabelHeight;
+            label.fontStyle = TMPro.FontStyles.Bold;
+            label.characterSpacing = 12;
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.color = ChalkLessTheme.GuideMark;
+            label.text = mark.Label;
+        }
+
+        private Vector3 TablePoint((double X, double Y) point, float height, double width, double length) =>
+            new Vector3((float)(point.X - width / 2 + offsetXCm) * 0.01f, height, (float)(length / 2 - point.Y - offsetYCm) * 0.01f);
 
         private void ClearGuideObjects()
         {
@@ -426,9 +589,7 @@ namespace ChalkLess
 
         private void AddPath(Transform parent, (double X, double Y)[] points, bool stitch, double width, double length)
         {
-            Vector3 Position((double X, double Y) point) =>
-                new Vector3((float)(point.X - width / 2 + offsetXCm) * 0.01f, stitch ? 0.005f : 0.004f,
-                    (float)(length / 2 - point.Y - offsetYCm) * 0.01f);
+            Vector3 Position((double X, double Y) point) => TablePoint(point, stitch ? 0.005f : 0.004f, width, length);
             var line = CreateLine(parent, stitch);
             line.positionCount = points.Length;
             for (int index = 0; index < points.Length; index++) line.SetPosition(index, Position(points[index]));

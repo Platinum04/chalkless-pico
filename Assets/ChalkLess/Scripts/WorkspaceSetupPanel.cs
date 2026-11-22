@@ -73,6 +73,7 @@ namespace ChalkLess
                 case ChalkLessWorkspace.SetupStage.Garments: BuildGarments(); break;
                 case ChalkLessWorkspace.SetupStage.Measurements: BuildMeasurements(); break;
                 case ChalkLessWorkspace.SetupStage.Review: BuildReview(); break;
+                case ChalkLessWorkspace.SetupStage.Clients: BuildClients(); break;
             }
         }
 
@@ -122,6 +123,9 @@ namespace ChalkLess
         private void BuildMeasurements()
         {
             Header("Measurements  ·  cm", workspace.Garment);
+            SpatialUI.Button(content, "Clients", Width - Pad - 104, Pad + 6, 104, 36, ButtonKind.Ghost, workspace.ShowClients, fontSize: 15);
+            SpatialUI.Button(content, "Save client", Width - Pad - 104 - 8 - 124, Pad + 6, 124, 36, ButtonKind.Secondary,
+                workspace.SaveClient, fontSize: 15);
             int count = workspace.MeasurementCount;
             int rows = (count + 1) / 2;
             const float rowStep = 52;
@@ -162,7 +166,10 @@ namespace ChalkLess
             var dimensions = SpatialUI.Text(content, "", Pad + 18, 96, Inner - 36, 40, ChalkLessTheme.Body,
                 ChalkLessTheme.TextPrimary, FontStyles.Bold);
             refreshers.Add(() => dimensions.text = workspace.Dimensions ?? string.Empty);
-            SpatialUI.Text(content, workspace.LayNote, Pad, 144, Inner, 44, ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
+            bool fabricControls = !workspace.IsReferencePreview;
+            SpatialUI.Text(content, workspace.LayNote, Pad, 144, fabricControls ? Inner - 300 : Inner, 44, ChalkLessTheme.Caption,
+                ChalkLessTheme.TextSecondary);
+            if (fabricControls) BuildFabricControls(Width - Pad - 288, 144);
             if (workspace.CanAdjustLayout) BuildLayoutControls(196);
             if (!string.IsNullOrEmpty(workspace.FitWarning)) BuildFitWarning(272);
             if (workspace.IsReferencePreview)
@@ -197,6 +204,50 @@ namespace ChalkLess
                     () => workspace.NudgeLayout(mx, my), true, 20);
                 x += arrow + 6;
             }
+        }
+
+        private void BuildFabricControls(float x, float y)
+        {
+            var label = SpatialUI.Text(content, "", x, y - 4, 288, 16, ChalkLessTheme.Overline, ChalkLessTheme.TextSecondary,
+                FontStyles.Bold);
+            label.characterSpacing = 8;
+            refreshers.Add(() => label.text = "FABRIC  " + workspace.FabricLabel);
+            double step = ChalkLessWorkspace.FabricStepCm;
+            var actions = new (string Caption, double Width, double Length)[]
+                { ("W −", -step, 0), ("W +", step, 0), ("L −", 0, -step), ("L +", 0, step) };
+            for (int index = 0; index < actions.Length; index++)
+            {
+                var (caption, dWidth, dLength) = actions[index];
+                SpatialUI.Button(content, caption, x + index * 74, y + 14, 66, 32, ButtonKind.Secondary,
+                    () => workspace.AdjustFabric(dWidth, dLength), true, 14);
+            }
+        }
+
+        // ---- Clients ----
+
+        private void BuildClients()
+        {
+            Header("Saved clients", workspace.Garment);
+            int count = Mathf.Min(workspace.ClientCount, 6);
+            if (count == 0)
+                SpatialUI.Text(content, "No saved clients yet. Use Save client on the measurements screen.", Pad, 96, Inner, 44,
+                    ChalkLessTheme.Body, ChalkLessTheme.TextSecondary);
+            for (int index = 0; index < count; index++)
+            {
+                int captured = index;
+                float y = 96 + index * 50;
+                SpatialUI.Button(content, string.Empty, Pad, y, Inner - 104, 44, ButtonKind.Secondary, () => workspace.LoadClient(captured));
+                SpatialUI.Text(content, workspace.ClientName(index), Pad + 20, y, 220, 44, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary,
+                    FontStyles.Bold);
+                SpatialUI.Text(content, workspace.ClientDetail(index), Pad + 240, y, Inner - 364, 44, ChalkLessTheme.Caption,
+                    ChalkLessTheme.TextSecondary);
+                SpatialUI.Button(content, "Delete", Width - Pad - 96, y, 96, 44, ButtonKind.Ghost, () => workspace.DeleteClient(captured),
+                    fontSize: 15);
+            }
+            if (workspace.ClientCount > count)
+                SpatialUI.Text(content, $"+{workspace.ClientCount - count} older", Pad, 96 + count * 50, Inner, 24,
+                    ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
+            SpatialUI.Button(content, "Back", Pad, FooterY, 112, ChalkLessTheme.ButtonHeight, ButtonKind.Ghost, workspace.EditMeasurements);
         }
 
         private void BuildFitWarning(float y)

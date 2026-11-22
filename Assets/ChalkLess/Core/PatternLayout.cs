@@ -45,42 +45,45 @@ namespace ChalkLess.Core
         /// The placement a fresh draft starts with: unturned when it fits, otherwise a quarter turn when that fits.
         /// Returns null when neither orientation fits the fabric.
         /// </summary>
-        public static LayoutPlacement? AutoFit(PatternDraft draft)
+        public static LayoutPlacement? AutoFit(PatternDraft draft, FabricSize? fabric = null)
         {
             if (draft == null) throw new ArgumentNullException(nameof(draft));
-            if (StandInFabric.Fits(draft.WidthCm, draft.LengthCm)) return LayoutPlacement.Identity;
-            if (StandInFabric.Fits(draft.LengthCm, draft.WidthCm)) return LayoutPlacement.Identity.WithTurns(1);
+            var piece = fabric ?? FabricSize.StandIn;
+            if (piece.Fits(draft.WidthCm, draft.LengthCm)) return LayoutPlacement.Identity;
+            if (piece.Fits(draft.LengthCm, draft.WidthCm)) return LayoutPlacement.Identity.WithTurns(1);
             return null;
         }
 
         /// <summary>True when the draft, turned as <paramref name="placement"/> says, fits the fabric.</summary>
-        public static bool Fits(PatternDraft draft, LayoutPlacement placement)
+        public static bool Fits(PatternDraft draft, LayoutPlacement placement, FabricSize? fabric = null)
         {
             var (width, length) = Footprint(draft, placement.QuarterTurns);
-            return StandInFabric.Fits(width, length);
+            return (fabric ?? FabricSize.StandIn).Fits(width, length);
         }
 
         /// <summary>The next quarter turn after the current one that still fits, or the current turn if none does.</summary>
-        public static LayoutPlacement Rotate(PatternDraft draft, LayoutPlacement placement)
+        public static LayoutPlacement Rotate(PatternDraft draft, LayoutPlacement placement, FabricSize? fabric = null)
         {
             for (int step = 1; step < 4; step++)
             {
                 var turned = placement.WithTurns(placement.QuarterTurns + step);
-                if (Fits(draft, turned)) return Clamp(draft, turned);
+                if (Fits(draft, turned, fabric)) return Clamp(draft, turned, fabric);
             }
             return placement;
         }
 
         /// <summary>Moves the layout by the given amount, keeping it on the fabric.</summary>
-        public static LayoutPlacement Nudge(PatternDraft draft, LayoutPlacement placement, double dxCm, double dyCm) =>
-            Clamp(draft, placement.WithOffset(placement.OffsetXCm + dxCm, placement.OffsetYCm + dyCm));
+        public static LayoutPlacement Nudge(PatternDraft draft, LayoutPlacement placement, double dxCm, double dyCm,
+            FabricSize? fabric = null) =>
+            Clamp(draft, placement.WithOffset(placement.OffsetXCm + dxCm, placement.OffsetYCm + dyCm), fabric);
 
         /// <summary>Limits the offset so the turned layout stays inside the fabric. Centres an axis that cannot move.</summary>
-        public static LayoutPlacement Clamp(PatternDraft draft, LayoutPlacement placement)
+        public static LayoutPlacement Clamp(PatternDraft draft, LayoutPlacement placement, FabricSize? fabric = null)
         {
+            var piece = fabric ?? FabricSize.StandIn;
             var (width, length) = Footprint(draft, placement.QuarterTurns);
-            double slackX = Math.Max(0, (StandInFabric.WidthCm - width) / 2);
-            double slackY = Math.Max(0, (StandInFabric.LengthCm - length) / 2);
+            double slackX = Math.Max(0, (piece.WidthCm - width) / 2);
+            double slackY = Math.Max(0, (piece.LengthCm - length) / 2);
             return placement.WithOffset(Math.Max(-slackX, Math.Min(slackX, placement.OffsetXCm)),
                 Math.Max(-slackY, Math.Min(slackY, placement.OffsetYCm)));
         }
@@ -114,6 +117,27 @@ namespace ChalkLess.Core
                 stitches = Mirror(stitches, width);
             }
             return new PatternDraft(width, length, cuts, stitches, draft.FitWarning);
+        }
+
+        /// <summary>Moves marks made for <paramref name="draft"/> the same way <see cref="Apply"/> moves its lines.</summary>
+        public static PatternMark[] Apply(PatternMark[] marks, PatternDraft draft, LayoutPlacement placement)
+        {
+            if (marks == null) throw new ArgumentNullException(nameof(marks));
+            if (draft == null) throw new ArgumentNullException(nameof(draft));
+            double width = draft.WidthCm, length = draft.LengthCm;
+            var result = marks;
+            for (int turn = 0; turn < placement.QuarterTurns; turn++)
+            {
+                double w = width;
+                result = result.Select(mark => mark.Map(p => (p.Item2, w - p.Item1), d => (d.Item2, -d.Item1))).ToArray();
+                (width, length) = (length, width);
+            }
+            if (placement.Mirrored)
+            {
+                double w = width;
+                result = result.Select(mark => mark.Map(p => (w - p.Item1, p.Item2), d => (-d.Item1, d.Item2))).ToArray();
+            }
+            return result;
         }
 
         /// <summary>One quarter turn of every path: (x, y) to (y, width - x).</summary>
