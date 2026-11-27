@@ -19,7 +19,8 @@ namespace ChalkLess.Core
                 PalazzoRecipe.Leg(hip / 4 + 6, Math.Sqrt(Math.Max(0, quarter * quarter - 4)), hip / 10, rise, legLength, legOpening + 1, -2),
                 Rectangle((elasticWidth + 0.5) * 2, opening),
                 Rectangle(cuffHeight * 2, ankle)
-            }, false, $"Cuffs must stretch at least {Math.Ceiling(800 / ankle)}% to fit the leg opening. Check your rib fabric.");
+            }, new[] { PalazzoRecipe.FrontLegLabel, PalazzoRecipe.BackLegLabel, "Elastic casing · Cut 1", "Cuff · Cut 2" },
+                false, $"Cuffs must stretch at least {Math.Ceiling(800 / ankle)}% to fit the leg opening. Check your rib fabric.");
         }
 
         private static Point[] Rectangle(double width, double length) =>

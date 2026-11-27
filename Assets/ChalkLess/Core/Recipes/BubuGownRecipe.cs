@@ -36,9 +36,10 @@ namespace ChalkLess.Core
                 new[] { side },
                 new[] { new Point[] { (hem, length), (0, length) } }
             };
-            return ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(steps,
+            PatternDraft placed = ALineDressRecipe.FitFabric(BubaConstruction.PrepareOutline(steps,
                 (step, line) => (Math.Min(wing, hipWidth) / 2, length / 2),
                 (step, edge) => step == 2 ? Allowances.Neckline : step == 6 ? Allowances.Hem : Allowances.Seam));
+            return placed.LabelLay(0, "Front and back · Cut 1 each on fold", 2, 3, 4, 5, 6);
         }
     }
 }

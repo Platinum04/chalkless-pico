@@ -30,7 +30,8 @@ namespace ChalkLess.Core
                 (dartCenter - dartWidth / 2, waistDepth + shift), (dartCenter, armhole + 3 + shift) } };
             Array.Copy(outline.CutSteps, 5, cuts, 6, 2);
             Array.Copy(outline.StitchSteps, 5, stitches, 6, 2);
-            return ALineDressRecipe.FitFabric((outline.WidthCm, outline.LengthCm, cuts, stitches));
+            PatternDraft placed = ALineDressRecipe.FitFabric((outline.WidthCm, outline.LengthCm, cuts, stitches));
+            return placed.LabelLay(0, "Front and back · Cut 1 each on fold", 2, 3, 4, 6, 7);
         }
     }
 }

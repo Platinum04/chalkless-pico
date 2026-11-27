@@ -63,7 +63,9 @@ namespace ChalkLess.UI
         {
             bool enabled = button.IsInteractable();
             if (!enabled) held = false;
-            var color = !enabled ? normal * new Color(1, 1, 1, 0.45f) : held ? pressed : hovered ? hover : normal;
+            bool focused = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+            var color = !enabled ? normal * new Color(1, 1, 1, 0.45f) : held ? pressed : focused
+                ? Color.Lerp(ChalkLessTheme.SurfaceRaised, ChalkLessTheme.Primary, 0.65f) : hovered ? hover : normal;
             float ease = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 24);
             image.color = Color.Lerp(image.color, color, ease);
             label.color = enabled ? ChalkLessTheme.TextPrimary : ChalkLessTheme.TextDisabled;
@@ -88,7 +90,9 @@ namespace ChalkLess.UI
             {
                 audioSource = gameObject.AddComponent<AudioSource>();
                 audioSource.playOnAwake = false;
-                audioSource.spatialBlend = 1;
+                var canvas = GetComponentInParent<Canvas>();
+                bool onScreen = canvas != null && canvas.rootCanvas.renderMode != RenderMode.WorldSpace;
+                audioSource.spatialBlend = onScreen ? 0 : 1;
                 audioSource.minDistance = 0.3f;
                 audioSource.volume = 0.35f;
             }

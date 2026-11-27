@@ -12,7 +12,8 @@ namespace ChalkLess.Core
             var draft = Draft(neck, shoulder, bust, hip, length, hemFlare);
             var cut = BubaConstruction.PrepareOutline(draft.StitchDraft, (step, line) => (draft.WidthCm / 2, length / 2),
                 (step, segment) => step == 2 ? Allowances.Neckline : step == 6 ? Allowances.Hem : Allowances.Seam);
-            return FitFabric(cut);
+            PatternDraft placed = FitFabric(cut);
+            return placed.LabelLay(0, "Front and back · Cut 1 each on fold", 2, 3, 4, 5, 6);
         }
 
         internal static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)

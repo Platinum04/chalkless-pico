@@ -12,16 +12,16 @@ namespace ChalkLess.UI
         public const float CanvasScale = 0.001f;
 
         // ---- Colour ----
-        public static readonly Color Surface = Hex(0x18191C, 0.94f);
-        public static readonly Color SurfaceStroke = new Color(1, 1, 1, 0.10f);
-        public static readonly Color SurfaceRaised = Hex(0x2A2D32);
-        public static readonly Color SurfaceRaisedHover = Hex(0x373B41);
-        public static readonly Color SurfaceSunken = Hex(0x111214, 0.9f);
+        public static readonly Color Surface = Hex(0x19212B, 0.98f);
+        public static readonly Color SurfaceStroke = Hex(0x64758A, 0.7f);
+        public static readonly Color SurfaceRaised = Hex(0x303C4B);
+        public static readonly Color SurfaceRaisedHover = Hex(0x405167);
+        public static readonly Color SurfaceSunken = Hex(0x141B24);
         public static readonly Color Primary = Hex(0x0064E0);
         public static readonly Color PrimaryHover = Hex(0x1A7CF5);
         public static readonly Color PrimaryPressed = Hex(0x0050B4);
         public static readonly Color TextPrimary = Hex(0xF5F6F7);
-        public static readonly Color TextSecondary = Hex(0xA8ABAF);
+        public static readonly Color TextSecondary = Hex(0xB9C6D5);
         public static readonly Color TextDisabled = new Color(1, 1, 1, 0.32f);
         public static readonly Color Positive = Hex(0x31A24C);
         public static readonly Color Warning = Hex(0xF7B928);

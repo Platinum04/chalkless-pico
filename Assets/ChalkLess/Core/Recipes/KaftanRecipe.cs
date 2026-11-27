@@ -61,9 +61,11 @@ namespace ChalkLess.Core
                     groups[3], sleevePaths, groups[4], groups[5] }
                 .Select((group, index) => index == 5 ? Center(group, sleeveLay.WidthCm, sleeveLay.LengthCm) :
                     Center(group, placed.WidthCm, placed.LengthCm)).ToArray();
-            return (width, depth, Steps(placed.CutSteps, sleeveLay.CutSteps[2], true),
+            var layout = new PatternDraft(width, depth, Steps(placed.CutSteps, sleeveLay.CutSteps[2], true),
                 Steps(placed.StitchSteps, sleeveLay.StitchSteps[2], false),
                 $"Front only: cut the {placket:0} cm placket. Leave the lower {slit:0} cm of each side seam open when sewing. {fit.FitWarning}");
+            return layout.LabelLay(0, "Front and back · Cut 1 each on fold", 2, 4, 6, 7)
+                .LabelLay(5, "Sleeve · Cut 2 mirrored", 5);
         }
     }
 }

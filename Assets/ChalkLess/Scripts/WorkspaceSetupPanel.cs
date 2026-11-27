@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ChalkLess.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace ChalkLess
 {
@@ -18,32 +21,40 @@ namespace ChalkLess
         private const float Pad = ChalkLessTheme.Padding;
         private const float Inner = Width - 2 * Pad;
         private const float FooterY = Height - Pad - ChalkLessTheme.ButtonHeight;
+        private const float HeadsetScale = 0.84f;
 
         [SerializeField] private ChalkLessWorkspace workspace;
         [SerializeField] private CanvasGroup controls;
         [SerializeField] private RectTransform content;
 
+        private int libraryPage, measurementPage;
+        private bool desktopInput;
         private string builtKey;
         private readonly List<Action> refreshers = new List<Action>();
 
-        public static GameObject Create(ChalkLessWorkspace workspace, Transform anchor, Camera camera)
+        public static GameObject Create(ChalkLessWorkspace workspace, Transform anchor, Camera camera, bool desktop)
         {
             var rect = SpatialUI.Panel("Workspace Setup Panel", anchor, camera, new Vector2(Width, Height),
-                new Vector3(0, 0.40f, 0.60f), Quaternion.Euler(20, 0, 0), out var group);
+                new Vector3(0, 0.40f, 0.60f), Quaternion.Euler(20, 0, 0),
+                desktop ? new Vector2(0, 1) : (Vector2?)null, out var group);
+            // In the headset, shrink the whole canvas to about 50 × 40 cm so it stays inside the Meta VR Glasses
+            // 58° × 54° design area from about 50 cm away. The layout keeps its millimetre units, so nothing reflows.
+            if (!desktop) rect.localScale *= HeadsetScale;
             group.alpha = 0;
             var panel = rect.gameObject.AddComponent<WorkspaceSetupPanel>();
             panel.workspace = workspace;
+            panel.desktopInput = desktop;
             panel.controls = group;
             panel.content = SpatialUI.Node(rect, "Content", 0, 0, Width, Height);
-            rect.gameObject.SetActive(true);
-            return rect.gameObject;
+            panel.enabled = true;
+            group.gameObject.SetActive(true);
+            return group.gameObject;
         }
 
         private void OnEnable()
         {
             if (!workspace || !controls || !content)
             {
-                Debug.LogError("Workspace setup panel references must be assigned.", this);
                 enabled = false;
                 return;
             }
@@ -62,25 +73,53 @@ namespace ChalkLess
                 Rebuild(stage);
             }
             foreach (var refresh in refreshers) refresh();
+            if (desktopInput) HandleTabNavigation();
+        }
+
+        private void HandleTabNavigation()
+        {
+            var keyboard = Keyboard.current;
+            var events = EventSystem.current;
+            if (keyboard == null || !keyboard.tabKey.wasPressedThisFrame || events == null) return;
+            var controlsInOrder = content.GetComponentsInChildren<Selectable>()
+                .Where(control => control.IsActive() && control.IsInteractable())
+                .OrderByDescending(control => Mathf.RoundToInt(content.InverseTransformPoint(control.transform.position).y))
+                .ThenBy(control => content.InverseTransformPoint(control.transform.position).x)
+                .ToArray();
+            if (controlsInOrder.Length == 0) return;
+            int current = Array.FindIndex(controlsInOrder, item => item.gameObject == events.currentSelectedGameObject);
+            bool reverse = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+            int next = current < 0 ? (reverse ? controlsInOrder.Length - 1 : 0)
+                : (current + (reverse ? -1 : 1) + controlsInOrder.Length) % controlsInOrder.Length;
+            var target = controlsInOrder[next];
+            target.Select();
+            if (target is TMP_InputField field) field.ActivateInputField();
         }
 
         private void Rebuild(ChalkLessWorkspace.SetupStage stage)
         {
             refreshers.Clear();
-            for (int index = content.childCount - 1; index >= 0; index--) Destroy(content.GetChild(index).gameObject);
+            for (int index = content.childCount - 1; index >= 0; index--)
+            {
+                var old = content.GetChild(index).gameObject;
+                old.SetActive(false);
+                Destroy(old);
+            }
             switch (stage)
             {
                 case ChalkLessWorkspace.SetupStage.Garments: BuildGarments(); break;
                 case ChalkLessWorkspace.SetupStage.Measurements: BuildMeasurements(); break;
                 case ChalkLessWorkspace.SetupStage.Review: BuildReview(); break;
                 case ChalkLessWorkspace.SetupStage.Clients: BuildClients(); break;
+                case ChalkLessWorkspace.SetupStage.Summary: BuildSummary(); break;
+                case ChalkLessWorkspace.SetupStage.Calibration: BuildCalibration(); break;
             }
         }
 
         private void Header(string overline, string title)
         {
-            SpatialUI.Text(content, overline.ToUpperInvariant(), Pad, Pad, Inner, 16, ChalkLessTheme.Overline,
-                ChalkLessTheme.TextSecondary, FontStyles.Bold).characterSpacing = 8;
+            SpatialUI.Text(content, overline, Pad, Pad - 2, Inner, 18, ChalkLessTheme.Caption,
+                ChalkLessTheme.TextSecondary);
             SpatialUI.Text(content, title, Pad, Pad + 18, Inner, 36, ChalkLessTheme.Title, ChalkLessTheme.TextPrimary, FontStyles.Bold);
         }
 
@@ -89,36 +128,72 @@ namespace ChalkLess
         private void BuildGarments()
         {
             Header("ChalkLess", "Choose a garment");
-            const int columns = 4;
-            const float cardHeight = 48;
-            const float step = cardHeight + ChalkLessTheme.Gap;
-            float cardWidth = (Inner - ChalkLessTheme.Gap * (columns - 1)) / columns;
-            float y = 96;
-            for (int index = 0; index < workspace.GarmentCount; index++)
+            SpatialUI.Button(content, "Align table", Pad, FooterY, 170, 44, ButtonKind.Secondary, workspace.OpenCalibration);
+            if (workspace.HasGuideSave)
+                SpatialUI.Button(content, "Resume guide", Width - Pad - 180, FooterY, 180, 44, ButtonKind.Primary, workspace.ResumeGuide);
+            const int perPage = 8;
+            int count = workspace.GarmentCount + workspace.ReferenceStyleCount;
+            int start = libraryPage * perPage;
+            PageSwitch(libraryPage, count, perPage, 356, page => libraryPage = page);
+            const float gap = 8;
+            float width = (Inner - 3 * gap) / 4;
+            for (int i = start; i < Mathf.Min(start + perPage, count); i++)
             {
-                int captured = index;
-                SpatialUI.Button(content, workspace.GarmentLabel(index), Pad + index % columns * (cardWidth + ChalkLessTheme.Gap),
-                    y + index / columns * step, cardWidth, cardHeight, ButtonKind.Secondary, () => workspace.ChooseGarment(captured),
-                    fontSize: 15);
-            }
-            if (workspace.ReferenceStyleCount == 0) return;
-            y += (workspace.GarmentCount + columns - 1) / columns * step + 4;
-            SpatialUI.Text(content, "SAMPLE PREVIEWS", Pad, y, Inner, 16, ChalkLessTheme.Overline,
-                ChalkLessTheme.TextSecondary, FontStyles.Bold).characterSpacing = 8;
-            y += 24;
-            for (int index = 0; index < workspace.ReferenceStyleCount; index++)
-            {
-                int captured = index;
-                float x = Pad + index % columns * (cardWidth + ChalkLessTheme.Gap);
-                float cardY = y + index / columns * step;
-                SpatialUI.Box(content, "Outline", x, cardY, cardWidth, cardHeight, ChalkLessTheme.SurfaceStroke, cardHeight / 2);
-                SpatialUI.Box(content, "Fill", x + 1, cardY + 1, cardWidth - 2, cardHeight - 2, ChalkLessTheme.Surface, cardHeight / 2);
-                SpatialUI.Button(content, workspace.ReferenceStyleLabel(index), x, cardY, cardWidth, cardHeight, ButtonKind.Ghost,
-                    () => workspace.OpenReferenceStyle(captured), fontSize: 15);
+                int index = i;
+                bool measured = index < workspace.GarmentCount;
+                string name = measured ? workspace.GarmentLabel(index) : workspace.ReferenceStyleLabel(index - workspace.GarmentCount);
+                int slot = i - start;
+                var card = SpatialUI.Button(content, name, Pad + slot % 4 * (width + gap),
+                    86 + slot / 4 * 130, width, 122, ButtonKind.Secondary, () =>
+                    {
+                        measurementPage = 0;
+                        if (measured) workspace.ChooseGarment(index);
+                        else workspace.OpenReferenceStyle(index - workspace.GarmentCount);
+                    }, fontSize: 15, cornerRadius: ChalkLessTheme.CardRadius);
+                var face = (RectTransform)card.transform;
+                SpatialUI.Box(face, "Drawing surface", 4, 4, width - 8, 72,
+                    ChalkLessTheme.SurfaceSunken, ChalkLessTheme.CardRadius - 3);
+                var caption = card.GetComponentInChildren<TextMeshProUGUI>();
+                caption.rectTransform.sizeDelta = new Vector2(width - 10, 40);
+                caption.rectTransform.anchoredPosition = new Vector2(width / 2, -98);
+                caption.textWrappingMode = TextWrappingModes.Normal;
+                SpatialUI.Node(face, name + " flat", 8, 6, width - 16, 68).gameObject.AddComponent<GarmentFlat>().Show(name);
             }
         }
 
+        private void PageSwitch(int page, int count, int perPage, float y, Action<int> select)
+        {
+            int pages = (count + perPage - 1) / perPage;
+            if (pages < 2) return;
+            void Change(int next)
+            {
+                select(next);
+                builtKey = null;
+            }
+            SpatialUI.Button(content, "Previous", Pad, y, 108, 40, ButtonKind.Secondary,
+                () => Change(page - 1)).interactable = page > 0;
+            SpatialUI.Text(content, $"{page + 1} / {pages}", Pad + 116, y, Inner - 232, 40, 16,
+                ChalkLessTheme.TextSecondary, align: TextAlignmentOptions.Center);
+            SpatialUI.Button(content, "Next", Width - Pad - 108, y, 108, 40, ButtonKind.Secondary,
+                () => Change(page + 1)).interactable = page + 1 < pages;
+        }
         // ---- Measurements ----
+
+        private void BuildCalibration()
+        {
+            Header("Workspace", "Align the table");
+            SpatialUI.Text(content, "Match the virtual surface height and edges to your tabletop. Each move is 1 cm.", Pad, 92, Inner, 56, 18, ChalkLessTheme.TextPrimary);
+            string[] captions = { "Left", "Right", "Lower", "Raise", "Closer", "Further", "Turn −1°", "Turn +1°" };
+            Action[] actions = { () => workspace.MoveTable(-1,0,0), () => workspace.MoveTable(1,0,0),
+                () => workspace.MoveTable(0,-1,0), () => workspace.MoveTable(0,1,0),
+                () => workspace.MoveTable(0,0,-1), () => workspace.MoveTable(0,0,1),
+                () => workspace.TurnTable(-1), () => workspace.TurnTable(1) };
+            for (int i = 0; i < captions.Length; i++)
+                SpatialUI.Button(content, captions[i], Pad + i % 4 * 137, 168 + i / 4 * 56, 128, 48, ButtonKind.Secondary, actions[i]);
+            SpatialUI.Text(content, "Measure between the two end ticks with a tape. They should be 20 cm apart.", Pad, 300, Inner, 74, 18, ChalkLessTheme.TextPrimary);
+            SpatialUI.Button(content, "20 cm verified", Pad, FooterY, 200, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
+            SpatialUI.Button(content, "Back", Width - Pad - 100, FooterY, 100, 44, ButtonKind.Ghost, () => workspace.FinishCalibration(false));
+        }
 
         private void BuildMeasurements()
         {
@@ -127,16 +202,18 @@ namespace ChalkLess
             SpatialUI.Button(content, "Save client", Width - Pad - 104 - 8 - 124, Pad + 6, 124, 36, ButtonKind.Secondary,
                 workspace.SaveClient, fontSize: 15);
             int count = workspace.MeasurementCount;
-            int rows = (count + 1) / 2;
-            const float rowStep = 52;
+            const int perPage = 5;
+            measurementPage = Mathf.Clamp(measurementPage, 0, (count - 1) / perPage);
+            int start = measurementPage * perPage;
+            PageSwitch(measurementPage, count, perPage, 320, page => measurementPage = page);
             const float control = 44;
-            float columnWidth = (Inner - 16) / 2;
-            for (int index = 0; index < count; index++)
+            const float columnWidth = Inner;
+            for (int index = start; index < Mathf.Min(start + perPage, count); index++)
             {
                 int captured = index;
-                float x = Pad + index / rows * (columnWidth + 16);
-                float y = 96 + index % rows * rowStep;
-                SpatialUI.Box(content, "Row", x, y, columnWidth, control, ChalkLessTheme.SurfaceSunken, control / 2);
+                float x = Pad;
+                float y = 80 + (index - start) * 47;
+                SpatialUI.Box(content, "Row", x, y, columnWidth, control, ChalkLessTheme.SurfaceSunken, ChalkLessTheme.CardRadius);
                 SpatialUI.Text(content, workspace.MeasurementName(index), x + 18, y, columnWidth - 170, control,
                     ChalkLessTheme.Body, ChalkLessTheme.TextSecondary);
                 float right = x + columnWidth;
@@ -144,8 +221,27 @@ namespace ChalkLess
                     () => workspace.AdjustMeasurement(captured, -1), true, 22);
                 var value = SpatialUI.Text(content, "", right - 2 * control - 8, y, control + 8, control, 19,
                     ChalkLessTheme.TextPrimary, FontStyles.Bold, TextAlignmentOptions.Center);
-                refreshers.Add(() => value.text = workspace.MeasurementValue(captured));
-                SpatialUI.Button(content, "+", right - control, y, control, control, ButtonKind.Primary,
+                if (desktopInput)
+                {
+                    var fieldBox = SpatialUI.Box(content, "Edit " + workspace.MeasurementName(index), right - 2 * control - 8,
+                        y, control + 8, control, ChalkLessTheme.SurfaceRaised, 8);
+                    fieldBox.raycastTarget = true;
+                    fieldBox.gameObject.SetActive(false);
+                    var viewport = (RectTransform)fieldBox.transform;
+                    value.transform.SetParent(viewport, false);
+                    value.rectTransform.anchoredPosition = new Vector2((control + 8) / 2, -control / 2);
+                    var field = fieldBox.gameObject.AddComponent<TMP_InputField>();
+                    field.textViewport = viewport;
+                    field.textComponent = value;
+                    field.targetGraphic = fieldBox;
+                    field.contentType = TMP_InputField.ContentType.IntegerNumber;
+                    field.characterLimit = 4;
+                    field.onValueChanged.AddListener(text => workspace.SetMeasurement(captured, text));
+                    fieldBox.gameObject.SetActive(true);
+                    refreshers.Add(() => { if (!field.isFocused) field.SetTextWithoutNotify(workspace.MeasurementValue(captured)); });
+                }
+                else refreshers.Add(() => value.text = workspace.MeasurementValue(captured));
+                SpatialUI.Button(content, "+", right - control, y, control, control, ButtonKind.Secondary,
                     () => workspace.AdjustMeasurement(captured, 1), true, 22);
             }
             var error = SpatialUI.Text(content, "", Pad, FooterY - 44, Inner, 36, ChalkLessTheme.Caption, ChalkLessTheme.Warning);
@@ -154,7 +250,12 @@ namespace ChalkLess
             SpatialUI.Button(content, "Reset", Pad + 120, FooterY, 120, ChalkLessTheme.ButtonHeight, ButtonKind.Secondary,
                 workspace.ResetMeasurementDefaults);
             SpatialUI.Button(content, "Preview pattern", Width - Pad - 210, FooterY, 210, ChalkLessTheme.ButtonHeight,
-                ButtonKind.Primary, () => workspace.PreviewPattern());
+                ButtonKind.Primary, () =>
+                {
+                    if (workspace.PreviewPattern() || workspace.InvalidMeasurementIndex < 0) return;
+                    measurementPage = workspace.InvalidMeasurementIndex / perPage;
+                    builtKey = null;
+                });
         }
 
         // ---- Review ----
@@ -221,6 +322,33 @@ namespace ChalkLess
                 SpatialUI.Button(content, caption, x + index * 74, y + 14, 66, 32, ButtonKind.Secondary,
                     () => workspace.AdjustFabric(dWidth, dLength), true, 14);
             }
+        }
+
+        // ---- Summary ----
+
+        private void BuildSummary()
+        {
+            Header("Cutting complete", workspace.Garment);
+            SpatialUI.Box(content, "Pieces", Pad, 96, Inner, 40, ChalkLessTheme.SurfaceSunken, 20);
+            SpatialUI.Box(content, "Done", Pad + 12, 108, 16, 16, ChalkLessTheme.Positive, 8);
+            SpatialUI.Text(content, workspace.GuidePieces, Pad + 40, 96, Inner - 56, 40, ChalkLessTheme.Caption, ChalkLessTheme.TextPrimary);
+            SpatialUI.Text(content, "SEWING ORDER", Pad, 150, Inner, 16, ChalkLessTheme.Overline, ChalkLessTheme.TextSecondary,
+                FontStyles.Bold).characterSpacing = 8;
+            var order = workspace.GuideSewingOrder;
+            float rowHeight = Mathf.Min(40, (FooterY - 180 - 8) / Mathf.Max(1, order.Length));
+            for (int index = 0; index < order.Length; index++)
+            {
+                float y = 176 + index * rowHeight;
+                SpatialUI.Box(content, "Number", Pad, y + (rowHeight - 26) / 2, 26, 26, ChalkLessTheme.SurfaceRaised, 13);
+                SpatialUI.Text(content, (index + 1).ToString(), Pad, y + (rowHeight - 26) / 2, 26, 26, 13, ChalkLessTheme.TextPrimary,
+                    FontStyles.Bold, TextAlignmentOptions.Center);
+                SpatialUI.Text(content, order[index], Pad + 40, y, Inner - 40, rowHeight, ChalkLessTheme.Caption, ChalkLessTheme.TextPrimary);
+            }
+            SpatialUI.Button(content, "Review steps", Pad, FooterY, 160, ChalkLessTheme.ButtonHeight, ButtonKind.Ghost, workspace.RestartGuide);
+            SpatialUI.Button(content, "Undo finish", Pad + 166, FooterY, 134, ChalkLessTheme.ButtonHeight,
+                ButtonKind.Secondary, workspace.PreviousGuideStep, fontSize: 15);
+            SpatialUI.Button(content, "New garment", Width - Pad - 210, FooterY, 210, ChalkLessTheme.ButtonHeight, ButtonKind.Primary,
+                workspace.ShowGarments);
         }
 
         // ---- Clients ----

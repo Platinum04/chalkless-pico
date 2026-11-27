@@ -12,4 +12,6 @@ Headset panels follow Meta Horizon OS spatial design through one token set (`Cha
 
 Transfer marks (`PatternMarks`) add an amber "place on fold" bracket beside every fold and a grainline arrow on each closed piece cut off the fold; they turn and mirror with the layout. The fabric size is adjustable on the review screen (60–180 × 40–90 cm, saved per device), and client measurements can be saved, loaded and deleted (JSON in persistentDataPath, named with the headset keyboard).
 
+While cutting, Next reads "Cut done" on cutting steps and "Finish" on the last; pinch and hold (0.6 s) with the right hand for Next or the left for Back, with a fill bar under each button; Right/Space and Left/Backspace do the same on desktop. Finishing shows the pieces and a suggested sewing order for each garment.
+
 Notches, piece labels, real recipes for the sample-only styles, the interactive 3D scene and Quest wiring remain pending.

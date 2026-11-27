@@ -16,11 +16,13 @@ namespace ChalkLess.Core
                 Leg(hip / 4 + 5, Math.Sqrt(Math.Max(0, quarter * quarter - 4)), hip / 10, rise, length, hem / 2 + 1, -2),
                 new Point[] { (0, 0), (10, 0), (10, waist + 5), (0, waist + 5) }
             };
-            return PrepareLays(pieces, true, null);
+            return PrepareLays(pieces, new[] { FrontLegLabel, BackLegLabel, "Waistband · Cut 1" }, true, null);
         }
 
-        internal static (double WidthCm, double LengthCm, Point[][][] CutSteps, Point[][][] StitchSteps, string FitWarning)
-            PrepareLays(Point[][] pieces, bool legHemAllowance, string warning)
+        internal const string FrontLegLabel = "Front leg · Cut 2 mirrored";
+        internal const string BackLegLabel = "Back leg · Cut 2 mirrored";
+
+        internal static PatternDraft PrepareLays(Point[][] pieces, string[] labels, bool legHemAllowance, string warning)
         {
             var cut = new Point[pieces.Length + 2][][];
             var stitch = new Point[pieces.Length + 2][][];
@@ -49,7 +51,9 @@ namespace ChalkLess.Core
             foreach (var path in group)
                 for (int index = 0; index < path.Length; index++)
                     path[index] = (path[index].Item1 + width / 2, path[index].Item2 + depth / 2);
-            return (width, depth, cut, stitch, warning);
+            var marks = labels.Select((label, index) =>
+                PatternMark.PieceOnOutline(index + 2, label, cut[index + 2][0])).ToArray();
+            return new PatternDraft(width, depth, cut, stitch, warning, marks);
         }
 
         internal static Point[] Leg(double hip, double waist, double extension, double rise, double length, double hem, double top)

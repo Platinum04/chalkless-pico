@@ -116,7 +116,7 @@ namespace ChalkLess.Core
                 cuts = Mirror(cuts, width);
                 stitches = Mirror(stitches, width);
             }
-            return new PatternDraft(width, length, cuts, stitches, draft.FitWarning);
+            return new PatternDraft(width, length, cuts, stitches, draft.FitWarning, Apply(draft.PieceLabels, draft, placement));
         }
 
         /// <summary>Moves marks made for <paramref name="draft"/> the same way <see cref="Apply"/> moves its lines.</summary>

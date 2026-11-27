@@ -18,6 +18,7 @@ namespace ChalkLess.Core.Tests
             Assert.That(garment.Maximums.Length, Is.EqualTo(count), "Maximums");
             Assert.That(garment.Instructions.Length, Is.EqualTo(garment.Steps.Length), "Instructions per step");
             Assert.That(garment.Pieces, Is.Not.Empty);
+            Assert.That(garment.SewingOrder, Is.Not.Empty, "Sewing order");
             for (int index = 0; index < count; index++)
                 Assert.That(garment.Defaults[index], Is.InRange(garment.Minimums[index], garment.Maximums[index]),
                     $"{garment.Measurements[index]} default outside its limits");
@@ -38,6 +39,19 @@ namespace ChalkLess.Core.Tests
 
         [TestCaseSource(nameof(Garments))]
         public void MaximumsDraftWithoutCrashOrNaN(GarmentDefinition garment) => AssertFiniteOrRejected(garment, garment.Maximums);
+
+        [TestCase("Agbada", 50, 46)]
+        [TestCase("Dashiki", 50, 44)]
+        public void TunicOpeningMustLeaveRoomAboveTheHem(string name, int length, int opening)
+        {
+            var style = GarmentCatalog.All.Single(item => item.Name == name);
+            var values = style.Defaults.ToArray();
+            values[4] = length;
+            values[6] = opening;
+            Assert.That(style.Validate(values), Is.Not.Null);
+            values[4] += 5;
+            Assert.That(style.Validate(values), Is.Null);
+        }
 
         // Extremes may be too big for the stand-in fabric (the workspace reports that), but they
         // must never throw or produce NaN/infinite geometry.

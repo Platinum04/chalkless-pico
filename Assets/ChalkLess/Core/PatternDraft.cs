@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Point = System.ValueTuple<double, double>;
 
 namespace ChalkLess.Core
@@ -19,7 +20,10 @@ namespace ChalkLess.Core
         /// <summary>Fit note the user must acknowledge before cutting, or null.</summary>
         public string FitWarning { get; }
 
-        public PatternDraft(double widthCm, double lengthCm, Point[][][] cutSteps, Point[][][] stitchSteps, string fitWarning)
+        public PatternMark[] PieceLabels { get; }
+
+        public PatternDraft(double widthCm, double lengthCm, Point[][][] cutSteps, Point[][][] stitchSteps,
+            string fitWarning, PatternMark[] pieceLabels = null)
         {
             if (cutSteps == null) throw new ArgumentNullException(nameof(cutSteps));
             if (stitchSteps == null) throw new ArgumentNullException(nameof(stitchSteps));
@@ -28,9 +32,18 @@ namespace ChalkLess.Core
             CutSteps = cutSteps;
             StitchSteps = stitchSteps;
             FitWarning = fitWarning;
+            PieceLabels = pieceLabels ?? Array.Empty<PatternMark>();
         }
 
         public bool FitsStandInFabric => StandInFabric.Fits(WidthCm, LengthCm);
+
+        internal PatternDraft LabelLay(int displayStep, string caption, params int[] outlineSteps)
+        {
+            var outline = outlineSteps.SelectMany(step => StitchSteps[step]).SelectMany(path => path).ToArray();
+            var label = PatternMark.PieceOnOutline(displayStep, caption, outline);
+            return new PatternDraft(WidthCm, LengthCm, CutSteps, StitchSteps, FitWarning,
+                PieceLabels.Append(label).ToArray());
+        }
 
         public void Deconstruct(out double widthCm, out double lengthCm, out Point[][][] cutSteps,
             out Point[][][] stitchSteps, out string fitWarning)

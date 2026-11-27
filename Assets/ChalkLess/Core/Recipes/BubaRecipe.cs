@@ -13,7 +13,50 @@ namespace ChalkLess.Core
             double bodyWidth = Math.Max(chest / 4 + 7, hip / 4 + 5);
             var cut = BubaConstruction.Prepare(draft.Steps, bodyWidth, topLength,
                 (2 * (bodyWidth + 8) + sleeveLength / 2, (roundSleeve + 6) / 2), bodyAllowance);
-            return (cut.WidthCm, cut.LengthCm, cut.CutSteps, cut.StitchSteps, draft.FitWarning);
+            var folds = cut.CutSteps[0];
+            (double, double) BodyLabel(int index) =>
+                (folds[index][0].Item1 + bodyWidth * 0.65, (folds[index][0].Item2 + folds[index][1].Item2) / 2);
+            var labels = new[]
+            {
+                PatternMark.Piece(0, "Front · Cut 1 on fold", BodyLabel(0), (0, 1)),
+                PatternMark.Piece(0, "Back · Cut 1 on fold", BodyLabel(1), (0, 1)),
+                PatternMark.PieceOnOutline(4, "Sleeve · Cut 2 mirrored", cut.CutSteps[4][0])
+            };
+            var marks = labels.ToList();
+            var sleeve = cut.StitchSteps[4][0];
+            for (int side = 0; side < 2; side++)
+            {
+                var arm = cut.StitchSteps[5][side].Take(11).ToArray();
+                var cap = side == 0 ? sleeve.Take(9).Reverse().ToArray() : sleeve.Skip(8).Take(9).ToArray();
+                double distance = Math.Min(Length(arm), Length(cap)) / 2;
+                for (int tick = 0; tick <= side; tick++)
+                {
+                    marks.Add(Notch(5, arm, distance + tick));
+                    marks.Add(Notch(4, cap, distance + tick));
+                }
+            }
+            return new PatternDraft(cut.WidthCm, cut.LengthCm, cut.CutSteps, cut.StitchSteps, draft.FitWarning, marks.ToArray());
+        }
+
+        // Walk the stitch line from the shoulder or sleeve crown, in centimetres.
+        private static PatternMark Notch(int step, (double X, double Y)[] seam, double distance)
+        {
+            for (int i = 1; i < seam.Length; i++)
+            {
+                var a = seam[i - 1];
+                double dx = seam[i].X - a.X, dy = seam[i].Y - a.Y;
+                double length = Math.Sqrt(dx * dx + dy * dy);
+                if (length <= 0) continue;
+                if (distance <= length)
+                {
+                    double x = a.X + dx * distance / length, y = a.Y + dy * distance / length;
+                    var tick = new[] { (x - dy / length * 0.6, y + dx / length * 0.6),
+                        (x + dy / length * 0.6, y - dx / length * 0.6) };
+                    return new PatternMark(MarkKind.Notch, step, new[] { tick }, null, (x, y), (1, 0));
+                }
+                distance -= length;
+            }
+            throw new ArgumentOutOfRangeException(nameof(distance));
         }
 
         public static (double WidthCm, double LengthCm, (double X, double Y)[][][] Steps, string FitWarning)

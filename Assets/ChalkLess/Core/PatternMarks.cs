@@ -5,7 +5,8 @@ using Point = System.ValueTuple<double, double>;
 
 namespace ChalkLess.Core
 {
-    public enum MarkKind { Fold, Grain }
+    public enum MarkKind { Fold, Grain, Piece, Notch }
+
 
     /// <summary>
     /// A transfer mark drawn with a guide step but never cut: polylines in cm on the drafting axes, plus a label
@@ -28,6 +29,21 @@ namespace ChalkLess.Core
             Label = label;
             LabelAt = labelAt;
             LabelDirection = labelDirection;
+        }
+
+        internal static PatternMark Piece(int step, string text, Point anchor, Point direction) =>
+            new PatternMark(MarkKind.Piece, step, Array.Empty<Point[]>(), text, anchor, direction);
+
+        // Keep the caption on the opposite side of the long axis from the grainline text.
+        internal static PatternMark PieceOnOutline(int step, string text, Point[] outline)
+        {
+            double left = outline.Min(p => p.Item1), right = outline.Max(p => p.Item1);
+            double top = outline.Min(p => p.Item2), bottom = outline.Max(p => p.Item2);
+            bool vertical = bottom - top >= right - left;
+            Point anchor = vertical
+                ? (left + (right - left) * 0.25, (top + bottom) / 2)
+                : ((left + right) / 2, top + (bottom - top) * 0.25);
+            return Piece(step, text, anchor, vertical ? (0d, 1d) : (1d, 0d));
         }
 
         public PatternMark Map(Func<Point, Point> point, Func<Point, Point> direction) => new PatternMark(Kind, Step,
@@ -62,6 +78,7 @@ namespace ChalkLess.Core
                 if (folds.Any(fold => Touches(path, fold))) continue;
                 marks.Add(Grainline(step, path));
             }
+            marks.AddRange(draft.PieceLabels);
             return marks.ToArray();
         }
 

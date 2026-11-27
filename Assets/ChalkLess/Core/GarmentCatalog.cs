@@ -20,6 +20,8 @@ namespace ChalkLess.Core
         public bool FoldWithPlacket;
         public string FitCheck = "I have checked the sleeve fit";
         public string Pieces;
+        /// <summary>Suggested construction order, shown when the cutting guide is complete.</summary>
+        public string[] SewingOrder = Array.Empty<string>();
     }
 
     /// <summary>Every measured garment, in menu order.</summary>
@@ -54,7 +56,8 @@ namespace ChalkLess.Core
                 Minimums = new[] { 28, 30, 70, 45, 10, 22, 70 },
                 Maximums = new[] { 60, 64, 150, 76, 60, 56, 150 },
                 Cut = v => BubaRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
-                Pieces = "Pieces: front, back and two mirrored sleeves."
+                Pieces = "Pieces: front, back and two mirrored sleeves.",
+                SewingOrder = new[] { "Finish the neckline with a facing or binding.", "Join front and back at the shoulders.", "Set the sleeves flat into the armholes.", "Sew each underarm and side seam in one pass.", "Hem the sleeves and body." }
             },
             new GarmentDefinition
             {
@@ -73,7 +76,8 @@ namespace ChalkLess.Core
                 Minimums = new[] { 50, 70, 50, 3 },
                 Maximums = new[] { 120, 150, 120, 10 },
                 Cut = v => WrapSkirtRecipe.Cut(v[0], v[1], v[2], v[3]),
-                Pieces = "Pieces: skirt body and waistband."
+                Pieces = "Pieces: skirt body and waistband.",
+                SewingOrder = new[] { "Neaten the side and front edges.", "Fold and press the waistband.", "Attach the waistband, leaving the tie ends free.", "Hem the skirt.", "Add the closure or ties." }
             },
             new GarmentDefinition
             {
@@ -93,7 +97,8 @@ namespace ChalkLess.Core
                 Maximums = new[] { 130, 150, 36, 115, 120 },
                 Cut = v => PalazzoRecipe.Cut(v[0], v[1], v[2], v[3], v[4]),
                 SeparateLays = true,
-                Pieces = "Pieces: two fronts, two backs and one waistband."
+                Pieces = "Pieces: two fronts, two backs and one waistband.",
+                SewingOrder = new[] { "Join each front to its back at the inseam.", "Sew the crotch seam, right leg inside left.", "Sew the side seams.", "Attach the waistband with its 3 cm overlap.", "Add the closure and hem the legs." }
             },
             new GarmentDefinition
             {
@@ -114,7 +119,8 @@ namespace ChalkLess.Core
                 Cut = v => JoggersRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
                 SeparateLays = true,
                 FitCheck = "I have checked cuff stretch",
-                Pieces = "Pieces: two fronts, two backs, waistband and two cuffs."
+                Pieces = "Pieces: two fronts, two backs, waistband and two cuffs.",
+                SewingOrder = new[] { "Join each front to its back at the inseam.", "Sew the crotch seam.", "Sew the side seams.", "Make the elastic casing and thread the elastic.", "Attach the cuffs, stretching them to fit." }
             },
             new GarmentDefinition
             {
@@ -132,7 +138,8 @@ namespace ChalkLess.Core
                 Minimums = new[] { 28, 30, 70, 70, 70, 4 },
                 Maximums = new[] { 50, 50, 140, 150, 150, 30 },
                 Cut = v => ALineDressRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5]),
-                Pieces = "Pieces: front and back, each on the fold. Check neckline and fit before cutting real fabric."
+                Pieces = "Pieces: front and back, each on the fold. Check neckline and fit before cutting real fabric.",
+                SewingOrder = new[] { "Join the shoulders.", "Finish the neckline.", "Finish the armholes with facing or binding.", "Sew the side seams.", "Hem the dress." }
             },
             new GarmentDefinition
             {
@@ -146,7 +153,8 @@ namespace ChalkLess.Core
                 Minimums = new[] { 28, 30, 70, 50, 70, 70, 32 },
                 Maximums = new[] { 50, 50, 140, 120, 150, 150, 50 },
                 Cut = v => SheathDressRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
-                Pieces = "Pieces: front and back on the fold, with waist darts marked. Check fit and closure on a toile."
+                Pieces = "Pieces: front and back on the fold, with waist darts marked. Check fit and closure on a toile.",
+                SewingOrder = new[] { "Stitch the waist darts.", "Join the shoulders.", "Insert the closure.", "Finish the neckline and armholes.", "Sew the side seams and hem." }
             },
             new GarmentDefinition
             {
@@ -161,7 +169,8 @@ namespace ChalkLess.Core
                 Cut = v => WrapDressRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]),
                 SeparateLays = true,
                 FitCheck = "I have reviewed fit and coverage",
-                Pieces = "Pieces: one back, two fronts, two sleeves and two ties."
+                Pieces = "Pieces: one back, two fronts, two sleeves and two ties.",
+                SewingOrder = new[] { "Join the fronts to the back at the shoulders.", "Set in the sleeves.", "Sew the sleeve and side seams, leaving the tie opening.", "Make and attach the tie belts.", "Finish the front edges and hem." }
             },
             new GarmentDefinition
             {
@@ -178,7 +187,8 @@ namespace ChalkLess.Core
                 Validate = v => v[4] <= v[2] / 5.0 + 3.5 ? "Bodice length must extend below the armhole. Increase the bodice length." : null,
                 SeparateLays = true,
                 FitCheck = "I have reviewed bodice fit and closure",
-                Pieces = "Pieces: bodice front and back, and skirt front and back."
+                Pieces = "Pieces: bodice front and back, and skirt front and back.",
+                SewingOrder = new[] { "Join the bodice shoulders and finish the neckline.", "Finish the armholes and sew the bodice sides.", "Sew the skirt side seams.", "Join bodice to skirt at the waist.", "Insert the closure and hem the skirt." }
             },
             new GarmentDefinition
             {
@@ -192,7 +202,8 @@ namespace ChalkLess.Core
                 Minimums = new[] { 28, 30, 76, 80, 100, 25, 30 },
                 Maximums = new[] { 54, 56, 150, 160, 165, 65, 80 },
                 Cut = v => BubuGownRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6]),
-                Pieces = "Pieces: front and back on the fold with integrated batwing sleeves."
+                Pieces = "Pieces: front and back on the fold with integrated batwing sleeves.",
+                SewingOrder = new[] { "Finish the round neckline.", "Join the shoulder and sleeve tops.", "Finish the sleeve openings.", "Sew the underarm and side seams.", "Hem the gown." }
             },
             new GarmentDefinition
             {
@@ -203,7 +214,8 @@ namespace ChalkLess.Core
                 Minimums = new[] { 28, 30, 70, 70, 100, 12, 22, 10, 10 },
                 Maximums = new[] { 60, 64, 160, 160, 165, 40, 56, 50, 35 },
                 Cut = v => KaftanRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], null),
-                SeparateLays = true, FoldWithPlacket = true, FitCheck = KaftanFitCheck, Pieces = KaftanPieces
+                SeparateLays = true, FoldWithPlacket = true, FitCheck = KaftanFitCheck, Pieces = KaftanPieces,
+                SewingOrder = new[] { "Make the front placket.", "Finish the neckline.", "Join the shoulders.", "Set in the sleeves and sew the sleeve and side seams, leaving the slits open.", "Finish the slits and hem the sleeves and body." }
             },
             new GarmentDefinition
             {
@@ -214,10 +226,14 @@ namespace ChalkLess.Core
                 Minimums = new[] { 28, 30, 70, 70, 100, 40, 22, 10, 10, 16 },
                 Maximums = new[] { 60, 64, 160, 160, 165, 75, 56, 50, 35, 40 },
                 Cut = v => KaftanRecipe.Cut(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]),
-                SeparateLays = true, FoldWithPlacket = true, FitCheck = KaftanFitCheck, Pieces = KaftanPieces
+                SeparateLays = true, FoldWithPlacket = true, FitCheck = KaftanFitCheck, Pieces = KaftanPieces,
+                SewingOrder = new[] { "Make the front placket.", "Finish the neckline.", "Join the shoulders.", "Set in the sleeves and sew the sleeve and side seams, leaving the slits open.", "Finish the slits and cuffs, then hem the body." }
             }
         };
 
-        public static IReadOnlyList<GarmentDefinition> All => Garments;
+        public static IReadOnlyList<GarmentDefinition> All { get; } = Garments.Concat(new[] {
+            TailoringRecipes.Tunic(true), TailoringRecipes.Tunic(false), TailoringRecipes.Corset(),
+            TailoringRecipes.Jacket(true), TailoringRecipes.Jacket(false)
+        }).ToArray();
     }
 }

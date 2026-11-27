@@ -39,10 +39,12 @@ namespace ChalkLess.Core
             Point[][][] Center(Point[][][] steps, double layWidth, double layLength) =>
                 steps.Select(group => group.Select(path => path.Select(point =>
                     (point.Item1 + (width - layWidth) / 2, point.Item2 + (length - layLength) / 2)).ToArray()).ToArray()).ToArray();
-            return (width, length,
+            var layout = new PatternDraft(width, length,
                 Center(upper.CutSteps, upper.WidthCm, upper.LengthCm).Concat(Center(lower.CutSteps, lower.WidthCm, lower.LengthCm).Skip(2)).ToArray(),
                 Center(upper.StitchSteps, upper.WidthCm, upper.LengthCm).Concat(Center(lower.StitchSteps, lower.WidthCm, lower.LengthCm).Skip(2)).ToArray(),
                 "Check bodice fit, darts and closure on a test garment. Reposition fresh folded fabric for the skirt lay.");
+            return layout.LabelLay(2, "Bodice · Cut front and back on fold", 2, 3, 4, 5)
+                .LabelLay(6, "Skirt · Cut front and back on fold", 6, 7, 8);
         }
     }
 }

@@ -27,10 +27,12 @@ namespace ChalkLess.EditorTools
             "HandInteractionProfile",
             "HandTracking",
         };
-        private static readonly string[] AndroidOnlyFeatures = { "MetaQuestFeature" };
+        private static readonly string[] AndroidOnlyFeatures = { "MetaQuestFeature", "ARSessionFeature", "ARCameraFeature" };
 
         [MenuItem("ChalkLess/Configure XR For Quest (Link + Android)")]
-        public static void Configure()
+        public static void ConfigureMenu() => Configure(true);
+
+        public static void Configure(bool showDialog)
         {
             var perTarget = GetOrCreatePerTargetSettings();
             var report = new System.Text.StringBuilder();
@@ -67,7 +69,7 @@ namespace ChalkLess.EditorTools
             }
             AssetDatabase.SaveAssets();
             Debug.Log("ChalkLess XR setup\n" + report);
-            EditorUtility.DisplayDialog("ChalkLess XR setup", report +
+            if (showDialog) EditorUtility.DisplayDialog("ChalkLess XR setup", report +
                 "\nCheck Project Settings > XR Plug-in Management > Project Validation for any remaining fixes.", "OK");
         }
 

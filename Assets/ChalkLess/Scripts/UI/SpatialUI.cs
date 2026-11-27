@@ -27,29 +27,80 @@ namespace ChalkLess.UI
             Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
 
         /// <summary>A world-space panel: glass surface, hairline stroke and a fading <see cref="CanvasGroup"/>.</summary>
+        /// <summary>Desktop panels are laid out on a 1080-unit-tall screen, scaled to the window.</summary>
+        public const float DesktopReferenceHeight = 720;
+        public const float DesktopMargin = 24;
+
+        /// <summary>
+        /// A panel: glass surface, hairline stroke and a fading <see cref="CanvasGroup"/> on its canvas root. In the
+        /// headset it is a world-space canvas placed on <paramref name="anchor"/> (1 unit = 1 mm). On desktop
+        /// (<paramref name="desktopCorner"/> set) it is a flat screen overlay pinned to that corner of the window, so
+        /// text stays sharp and square to the viewer. Build content into the returned rect; activate the root
+        /// (<c>group.gameObject</c>) when done.
+        /// </summary>
         public static RectTransform Panel(string name, Transform anchor, Camera camera, Vector2 size,
-            Vector3 localPosition, Quaternion localRotation, out CanvasGroup group)
+            Vector3 localPosition, Quaternion localRotation, Vector2? desktopCorner, out CanvasGroup group)
         {
             var root = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup),
                 typeof(TrackedDeviceGraphicRaycaster), typeof(GraphicRaycaster));
             root.SetActive(false);
-            var rect = (RectTransform)root.transform;
-            rect.SetParent(anchor, false);
-            rect.localPosition = localPosition;
-            rect.localRotation = localRotation;
-            rect.localScale = Vector3.one * ChalkLessTheme.CanvasScale;
-            rect.sizeDelta = size;
+            var rootRect = (RectTransform)root.transform;
+            rootRect.SetParent(anchor, false);
             var canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            canvas.worldCamera = camera;
             canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
             var scaler = root.AddComponent<CanvasScaler>();
-            scaler.dynamicPixelsPerUnit = 4;
+            var rect = (RectTransform)new GameObject("Panel", typeof(RectTransform)).transform;
+            rect.SetParent(rootRect, false);
+            rect.sizeDelta = size;
+            if (desktopCorner is Vector2 corner)
+            {
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.pixelPerfect = false;
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, DesktopReferenceHeight);
+                scaler.matchWidthOrHeight = 1;
+                rect.anchorMin = rect.anchorMax = rect.pivot = corner;
+                rect.anchoredPosition = new Vector2(corner.x < 0.5f ? DesktopMargin : -DesktopMargin,
+                    corner.y < 0.5f ? DesktopMargin : -DesktopMargin);
+            }
+            else
+            {
+                canvas.renderMode = RenderMode.WorldSpace;
+                canvas.worldCamera = camera;
+                scaler.dynamicPixelsPerUnit = 4;
+                rootRect.localPosition = localPosition;
+                rootRect.localRotation = localRotation;
+                rootRect.localScale = Vector3.one * ChalkLessTheme.CanvasScale;
+                rootRect.sizeDelta = size;
+            }
+            Box(rect, "Shadow", -2, 3, size.x + 4, size.y + 3, new Color(0, 0, 0, 0.24f), ChalkLessTheme.PanelRadius + 2);
             Box(rect, "Stroke", -1, -1, size.x + 2, size.y + 2, ChalkLessTheme.SurfaceStroke, ChalkLessTheme.PanelRadius + 1);
             Box(rect, "Surface", 0, 0, size.x, size.y, ChalkLessTheme.Surface, ChalkLessTheme.PanelRadius);
             group = root.GetComponent<CanvasGroup>();
             EnsureEventSystem(anchor);
             return rect;
+        }
+
+        /// <summary>Screen pixels per desktop panel unit for the current window.</summary>
+        public static float DesktopScale => Screen.height / DesktopReferenceHeight;
+
+        // The workspace camera renders only the table viewport. Paint the UI column every
+        // frame so a panel that has faded out leaves no pixels from the previous screen.
+        public static RectTransform CreateDesktopSidebar(Transform anchor)
+        {
+            var sidebar = new GameObject("Workspace sidebar", typeof(RectTransform), typeof(Canvas));
+            sidebar.transform.SetParent(anchor, false);
+            var canvas = sidebar.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = -100;
+            var fill = Node((RectTransform)sidebar.transform, "Background", 0, 0, 0, 0);
+            fill.anchorMin = Vector2.zero;
+            fill.sizeDelta = Vector2.zero;
+            fill.anchoredPosition = Vector2.zero;
+            var image = fill.gameObject.AddComponent<Image>();
+            image.color = ChalkLessTheme.SurfaceSunken;
+            image.raycastTarget = false;
+            return fill;
         }
 
         public static void EnsureEventSystem(Transform anchor)
@@ -93,14 +144,15 @@ namespace ChalkLess.UI
             label.color = color;
             label.alignment = align;
             label.textWrappingMode = TextWrappingModes.Normal;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.overflowMode = TextOverflowModes.Truncate;
             label.raycastTarget = false;
             label.text = text;
             return label;
         }
 
         public static Button Button(RectTransform parent, string caption, float x, float y, float width, float height,
-            ButtonKind kind, Action onClick, bool repeatWhileHeld = false, float fontSize = ChalkLessTheme.Label)
+            ButtonKind kind, Action onClick, bool repeatWhileHeld = false, float fontSize = ChalkLessTheme.Label,
+            float? cornerRadius = null)
         {
             var (normal, hover, pressed) = kind switch
             {
@@ -108,7 +160,7 @@ namespace ChalkLess.UI
                 ButtonKind.Secondary => (ChalkLessTheme.SurfaceRaised, ChalkLessTheme.SurfaceRaisedHover, ChalkLessTheme.SurfaceSunken),
                 _ => (new Color(1, 1, 1, 0), new Color(1, 1, 1, 0.08f), new Color(1, 1, 1, 0.04f))
             };
-            var image = Box(parent, caption, x, y, width, height, normal, height / 2);
+            var image = Box(parent, caption, x, y, width, height, normal, cornerRadius ?? height / 2);
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();
             button.transition = Selectable.Transition.None;

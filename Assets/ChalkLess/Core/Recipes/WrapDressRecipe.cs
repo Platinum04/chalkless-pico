@@ -64,7 +64,11 @@ namespace ChalkLess.Core
                     for (int point = 0; point < path.Length; point++)
                         path[point] = (path[point].Item1 + (width - widths[index]) / 2, path[point].Item2 + (depth - lengths[index]) / 2);
             }
-            return (width, depth, cuts, stitches, "Check wrap coverage, neckline finish and sleeve fit on a test garment.");
+            var captions = new[] { "Back · Cut 1 on fold", "Wrap front · Cut 2 mirrored", "Sleeve · Cut 2 mirrored", "Tie · Cut 2" };
+            var labels = captions.Select((caption, index) =>
+                PatternMark.PieceOnOutline(index + 2, caption, cuts[index + 2][0])).ToArray();
+            return new PatternDraft(width, depth, cuts, stitches,
+                "Check wrap coverage, neckline finish and sleeve fit on a test garment.", labels);
         }
     }
 }

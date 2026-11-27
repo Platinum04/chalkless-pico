@@ -22,9 +22,10 @@ namespace ChalkLess
         private GarmentDefinition garment = GarmentCatalog.All[0];
         private int step = SelectGarment;
         private Material lineMaterial;
+        private Material activeCutMaterial;
         private Material stitchMaterial;
-        private Vector2 scroll;
         private Camera workspaceCamera;
+        private RectTransform desktopSidebar;
         private int visibleStep = int.MinValue;
         private const int SelectGarment = -2;
         private const int EnterMeasurements = -1;
@@ -48,7 +49,46 @@ namespace ChalkLess
         private string GarmentName => referenceStyle?.name ?? garment.Name;
         private string[] Steps => referenceStyle != null ? referenceSteps : garment.Steps;
 
-        public enum SetupStage { None, Garments, Measurements, Review, Clients }
+        public enum SetupStage { None, Garments, Measurements, Review, Clients, Summary, Calibration }
+        private const int Calibrating = -5;
+        private GameObject calibrationRuler;
+        private bool tableVerified;
+        private int afterCalibration;
+        private int cancelCalibration;
+        public void OpenCalibration()
+            => BeginCalibration(step, step);
+
+        private void BeginCalibration(int next, int cancel)
+        {
+            afterCalibration = next;
+            cancelCalibration = cancel;
+            tableVerified = false;
+            step = Calibrating;
+            if (!calibrationRuler)
+            {
+                calibrationRuler = new GameObject("20 cm scale check");
+                calibrationRuler.transform.SetParent(patternGuides.parent, false);
+                calibrationRuler.transform.localPosition = patternGuides.localPosition + Vector3.up * 0.006f;
+                var ruler = calibrationRuler.AddComponent<LineRenderer>();
+                ruler.useWorldSpace = false;
+                ruler.sharedMaterial = lineMaterial;
+                ruler.widthMultiplier = 0.002f;
+                ruler.positionCount = 4;
+                ruler.SetPositions(new[] { new Vector3(-0.1f,0,0.02f), new Vector3(-0.1f,0,0),
+                    new Vector3(0.1f,0,0), new Vector3(0.1f,0,0.02f) });
+            }
+            calibrationRuler.SetActive(true);
+        }
+        public void MoveTable(float x, float y, float z) =>
+            patternGuides.parent.Translate(new Vector3(x,y,z) * 0.01f, Space.Self);
+        public void TurnTable(float degrees) => patternGuides.parent.Rotate(Vector3.up, degrees);
+        public void FinishCalibration(bool verified)
+        {
+            calibrationRuler.SetActive(false);
+            tableVerified = verified;
+            step = verified ? afterCalibration : cancelCalibration;
+            if (verified && step >= 0) SaveGuide();
+        }
 
         // ---- Cutting guide ----
         public bool IsGuideVisible => step >= 0;
@@ -60,25 +100,57 @@ namespace ChalkLess
             : (referenceStyle == null ? garment.Pieces : $"{Steps.Length} of {Steps.Length} steps reviewed");
 
         public int GuideStepCount => Steps.Length;
+        /// <summary>Next button caption: plain for setup steps, "Cut done" once a cutting step is under way, "Finish" last.</summary>
+        public string NextCaption => step >= Steps.Length - 1 ? "Finish"
+            : step >= 2 && referenceStyle == null ? (draft.CutSteps[step].Length == 0 ? "Mark done" : "Cut done") : "Next";
+        public string GuidePieces => garment.Pieces;
+        public string[] GuideSewingOrder => garment.SewingOrder;
+        public void RestartGuide() => EnterCuttingStep(0, step);
+
+        private void EnterCuttingStep(int next, int cancel)
+        {
+            if (!onDesktop && !tableVerified && referenceStyle == null)
+                BeginCalibration(next, cancel);
+            else
+            {
+                step = next;
+                SaveGuide();
+            }
+        }
+        public float PinchNextProgress => pinch != null ? pinch.NextProgress : 0;
+        public float PinchBackProgress => pinch != null ? pinch.BackProgress : 0;
+        public bool HandsTracked => pinch != null && pinch.HandsTracked;
+        private HandPinchInput pinch;
         /// <summary>Current step, or the step count once the guide is complete.</summary>
         public int GuideStepIndex => Mathf.Clamp(step, 0, Steps.Length);
         public string GuideOverline => !IsGuideVisible ? string.Empty :
             CanAdvance ? $"{GarmentName}  ·  Step {step + 1} of {Steps.Length}" : GarmentName;
         public string GuideStepName => !IsGuideVisible ? string.Empty : CanAdvance ? Steps[step] : "Guide complete";
 
+        public string GuideLegend => !CanAdvance ? string.Empty
+            : referenceStyle != null ? "Sample only · Not a cutting template"
+            : step == 0 ? "Fabric setup · Do not cut"
+            : step == 1 ? "Measure only · Do not cut"
+            : draft.CutSteps[step].Length == 0 ? "Transfer the mark · Do not cut"
+            : draft.StitchSteps[step].Length == 0 ? "Solid line = cut"
+            : "Solid line = cut   /   Dashed line = stitch";
+
         public void NextGuideStep()
         {
-            if (CanAdvance) step++;
+            if (CanAdvance) { step++; SaveGuide(); }
         }
 
         public void PreviousGuideStep()
         {
-            if (IsGuideVisible) step = step == 0 ? ReviewPattern : step - 1;
+            if (!IsGuideVisible) return;
+            if (step > 0) EnterCuttingStep(step - 1, step);
+            else { step = ReviewPattern; SaveGuide(); }
         }
 
         // ---- Setup (garment choice, measurements, review) ----
         public SetupStage Stage => step == SelectGarment ? SetupStage.Garments : step == EnterMeasurements ? SetupStage.Measurements
-            : step == ChooseClient ? SetupStage.Clients
+            : step == Calibrating ? SetupStage.Calibration : step == ChooseClient ? SetupStage.Clients
+            : step == Steps.Length && referenceStyle == null ? SetupStage.Summary
             : step == ReviewPattern ? SetupStage.Review : SetupStage.None;
         /// <summary>Changes whenever the setup panel's layout (not just its values) must be rebuilt.</summary>
         public string SetupKey => $"{Stage}|{GarmentName}|{measurements?.Length}|{fitWarning != null}|{referenceStyle != null}|{clientsVersion}";
@@ -95,6 +167,12 @@ namespace ChalkLess
         public string MeasurementName(int index) => garment.Measurements[index];
         public string MeasurementValue(int index) => measurements[index];
         public string MeasurementError => measurementError;
+        public int InvalidMeasurementIndex { get; private set; } = -1;
+        public void SetMeasurement(int index, string value)
+        {
+            measurements[index] = value;
+            measurementError = null;
+        }
 
         public void AdjustMeasurement(int index, int delta)
         {
@@ -125,112 +203,55 @@ namespace ChalkLess
 
         public void StartGuide()
         {
-            if (Stage == SetupStage.Review && CanStartGuide) step = 0;
+            if (Stage != SetupStage.Review || !CanStartGuide) return;
+            EnterCuttingStep(0, ReviewPattern);
+        }
+
+        [Serializable] private sealed class GuideSave
+        {
+            public string style;
+            public string[] values;
+            public int step, turns;
+            public bool mirror, reviewed;
+            public double x, y, width, length;
+        }
+        private const string SaveKey = "ChalkLess.Guide.v1";
+        public bool HasGuideSave => PlayerPrefs.HasKey(SaveKey);
+        private void SaveGuide()
+        {
+            if (referenceStyle != null || draft == null) return;
+            var save = new GuideSave { style = garment.Name, values = measurements, step = step,
+                turns = placement.QuarterTurns, mirror = placement.Mirrored, x = placement.OffsetXCm,
+                y = placement.OffsetYCm, width = fabric.WidthCm, length = fabric.LengthCm, reviewed = fitReviewed };
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(save));
+            PlayerPrefs.Save();
+        }
+        public void ResumeGuide()
+        {
+            if (!HasGuideSave) return;
+            GuideSave save;
+            try { save = JsonUtility.FromJson<GuideSave>(PlayerPrefs.GetString(SaveKey)); }
+            catch (ArgumentException) { return; }
+            var style = GarmentCatalog.All.FirstOrDefault(item => item.Name == save?.style);
+            if (style == null || save.values?.Length != style.Defaults.Length) return;
+            ChooseGarment(style);
+            measurements = save.values;
+            fabric = new FabricSize(save.width, save.length);
+            ApplyFabricObject();
+            if (!BuildMeasuredPattern()) return;
+            var savedPlacement = new LayoutPlacement(save.turns, save.mirror, save.x, save.y);
+            if (PatternLayout.Fits(draft, savedPlacement, fabric))
+                placement = PatternLayout.Clamp(draft, savedPlacement, fabric);
+            BuildLayoutGuides();
+            fitReviewed = save.reviewed;
+            step = save.step == ReviewPattern || !CanStartGuide ? ReviewPattern : Mathf.Clamp(save.step, 0, Steps.Length);
+            if (!onDesktop && !tableVerified && step >= 0 && step < Steps.Length)
+                BeginCalibration(step, SelectGarment);
         }
 
         public void EditMeasurements()
         {
             if (referenceStyle == null) step = EnterMeasurements;
-        }
-
-        // Desktop fallback; the headset uses WorkspaceSetupPanel.
-        private void OnGUI()
-        {
-            var panel = new Rect(12, 12, PanelWidth - 24, Mathf.Max(100, Screen.height - 24));
-            GUILayout.BeginArea(panel, GUI.skin.box);
-            GUILayout.Label("CHALKLESS  /  WORKSPACE");
-            switch (Stage)
-            {
-                case SetupStage.Garments:
-                    GUILayout.Label("Choose a Garment");
-                    scroll = GUILayout.BeginScrollView(scroll);
-                    for (int index = 0; index < GarmentCount; index++)
-                        if (GUILayout.Button(GarmentLabel(index) + "  |  Enter measurements", GUILayout.Height(38))) ChooseGarment(index);
-                    for (int index = 0; index < ReferenceStyleCount; index++)
-                        if (GUILayout.Button(ReferenceStyleLabel(index) + "  |  Sample preview", GUILayout.Height(30))) OpenReferenceStyle(index);
-                    GUILayout.EndScrollView();
-                    break;
-                case SetupStage.Measurements:
-                    GUILayout.Label(GarmentName + " / Measurements in cm");
-                    scroll = GUILayout.BeginScrollView(scroll);
-                    for (int index = 0; index < measurements.Length; index++)
-                    {
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label(MeasurementName(index));
-                        measurements[index] = GUILayout.TextField(measurements[index], 3, GUILayout.Width(48));
-                        GUILayout.EndHorizontal();
-                    }
-                    if (!string.IsNullOrEmpty(measurementError)) GUILayout.Label(measurementError);
-                    if (GUILayout.Button("Reset defaults")) ResetMeasurements();
-                    if (GUILayout.Button("Save client")) SaveClient();
-                    if (GUILayout.Button("Saved clients")) ShowClients();
-                    if (GUILayout.Button("Preview pattern")) PreviewPattern();
-                    if (GUILayout.Button("Back to garments")) ShowGarments();
-                    GUILayout.EndScrollView();
-                    break;
-                case SetupStage.Clients:
-                    GUILayout.Label("Saved clients");
-                    scroll = GUILayout.BeginScrollView(scroll);
-                    for (int index = 0; index < ClientCount; index++)
-                    {
-                        GUILayout.BeginHorizontal();
-                        if (GUILayout.Button(ClientName(index) + "  |  " + ClientDetail(index), GUILayout.Height(30))) LoadClient(index);
-                        if (GUILayout.Button("Delete", GUILayout.Width(60), GUILayout.Height(30))) DeleteClient(index);
-                        GUILayout.EndHorizontal();
-                    }
-                    if (ClientCount == 0) GUILayout.Label("No saved clients yet.");
-                    GUILayout.EndScrollView();
-                    if (GUILayout.Button("Back to measurements")) EditMeasurements();
-                    break;
-                case SetupStage.Review:
-                    GUILayout.Label("Review " + GarmentName + " layout");
-                    GUILayout.Label(dimensions, GUI.skin.box);
-                    GUILayout.Label(LayNote, GUI.skin.box);
-                    if (CanAdjustLayout)
-                    {
-                        GUILayout.Label(LayoutLabel);
-                        GUILayout.BeginHorizontal();
-                        GUILayout.Label("Fabric " + FabricLabel);
-                        if (GUILayout.Button("W-")) AdjustFabric(-FabricStepCm, 0);
-                        if (GUILayout.Button("W+")) AdjustFabric(FabricStepCm, 0);
-                        if (GUILayout.Button("L-")) AdjustFabric(0, -FabricStepCm);
-                        if (GUILayout.Button("L+")) AdjustFabric(0, FabricStepCm);
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        if (GUILayout.Button("Turn")) RotateLayout();
-                        if (GUILayout.Button("Mirror")) MirrorLayout();
-                        if (GUILayout.Button("Centre")) CentreLayout();
-                        GUILayout.EndHorizontal();
-                        GUILayout.BeginHorizontal();
-                        if (GUILayout.Button("Left")) NudgeLayout(-NudgeCm, 0);
-                        if (GUILayout.Button("Away")) NudgeLayout(0, -NudgeCm);
-                        if (GUILayout.Button("Near")) NudgeLayout(0, NudgeCm);
-                        if (GUILayout.Button("Right")) NudgeLayout(NudgeCm, 0);
-                        GUILayout.EndHorizontal();
-                    }
-                    if (!string.IsNullOrEmpty(fitWarning))
-                    {
-                        GUILayout.Label(fitWarning, GUI.skin.box);
-                        fitReviewed = GUILayout.Toggle(fitReviewed, FitCheckLabel);
-                    }
-                    bool wasEnabled = GUI.enabled;
-                    GUI.enabled = wasEnabled && CanStartGuide;
-                    if (GUILayout.Button(IsReferencePreview ? "Review sample steps" : "Start cutting guide")) StartGuide();
-                    GUI.enabled = wasEnabled;
-                    if (!IsReferencePreview && GUILayout.Button("Edit measurements")) EditMeasurements();
-                    if (IsReferencePreview && GUILayout.Button("Back to garments")) ShowGarments();
-                    break;
-                default:
-                    GUILayout.Label(GuideTitle);
-                    if (CanAdvance) GUILayout.Label(new string('●', step + 1) + new string('○', Steps.Length - step - 1));
-                    GUILayout.Label(GuideInstruction, GUI.skin.box);
-                    if (step == 1 || !CanAdvance) GUILayout.Label(dimensions);
-                    if (GUILayout.Button("Back")) PreviousGuideStep();
-                    if (CanAdvance && GUILayout.Button("Next")) NextGuideStep();
-                    if (GUILayout.Button("Choose another garment")) ShowGarments();
-                    break;
-            }
-            GUILayout.EndArea();
         }
 
         private void Start()
@@ -247,11 +268,22 @@ namespace ChalkLess
             var desktopObject = GameObject.Find("Workspace Camera");
             var desktop = desktopObject != null ? desktopObject.GetComponent<Camera>() : null;
             Camera panelCamera;
-            if (rig != null && UnityEngine.XR.XRSettings.isDeviceActive)
+            // Android players target headsets. The display can report inactive during launch or wake.
+            bool headset = Application.platform == RuntimePlatform.Android || UnityEngine.XR.XRSettings.isDeviceActive;
+            if (headset)
             {
+                if (rig == null || rig.Camera == null)
+                {
+                    Debug.LogError("ChalkLess startup: the headset scene needs an active XR Origin with a camera.", this);
+                    enabled = false;
+                    return;
+                }
                 if (desktop != null) desktop.gameObject.SetActive(false);
                 workspaceCamera = null;
                 panelCamera = rig.Camera;
+                rig.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Floor;
+                EnablePassthrough(rig.Camera);
+                StartCoroutine(PlaceTableInFrontOfUser(rig.Camera.transform));
             }
             else
             {
@@ -265,21 +297,64 @@ namespace ChalkLess
             ApplyFabricObject();
             clients = ClientProfiles.Load();
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
+            activeCutMaterial = new Material(lineMaterial) { mainTexture = CreateCutGlow() };
             stitchMaterial = new Material(lineMaterial) { mainTexture = CreateDashTexture() };
             ResetMeasurements();
-            referenceStyles = ReferenceStylePreview.Load().Where(style => !HiddenReferenceStyles.Contains(style.name)).ToArray();
-            cuttingPanel = CuttingGuidePanel.Create(this, patternGuides.parent, panelCamera);
-            setupPanel = WorkspaceSetupPanel.Create(this, patternGuides.parent, panelCamera);
+            referenceStyles = ReferenceStylePreview.Load().Where(style => !HiddenReferenceStyles.Contains(style.name)
+                && !GarmentCatalog.All.Any(measured => measured.Name == style.name)).ToArray();
+            onDesktop = workspaceCamera != null;
+            // Panel offsets are measured from the tabletop, not the table's feet on the floor.
+            var panelAnchor = new GameObject("Panels").transform;
+            panelAnchor.SetParent(patternGuides.parent, false);
+            panelAnchor.localPosition = new Vector3(0, patternGuides.localPosition.y, 0);
+            if (onDesktop) desktopSidebar = SpatialUI.CreateDesktopSidebar(panelAnchor);
+            cuttingPanel = CuttingGuidePanel.Create(this, panelAnchor, panelCamera, onDesktop);
+            setupPanel = WorkspaceSetupPanel.Create(this, panelAnchor, panelCamera, onDesktop);
             gameObject.AddComponent<CuttingGuideControllerInput>().Bind(this);
+            pinch = gameObject.AddComponent<HandPinchInput>();
+            pinch.Bind(this);
+            Debug.Log($"ChalkLess workspace ready ({(headset ? "headset" : "desktop")}).", this);
         }
 
-        private float PanelWidth => Mathf.Clamp(Screen.width * 0.32f, 160, 340);
+        // Headset: show the real room behind the virtual table (Meta passthrough via AR Foundation).
+        private static void EnablePassthrough(Camera camera)
+        {
+            if (FindAnyObjectByType<UnityEngine.XR.ARFoundation.ARSession>() == null)
+                new GameObject("AR Session", typeof(UnityEngine.XR.ARFoundation.ARSession));
+            if (camera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>() == null)
+                camera.gameObject.AddComponent<UnityEngine.XR.ARFoundation.ARCameraManager>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0, 0, 0, 0);
+        }
+
+        // Until the table is anchored to a real one, stand it 70 cm in front of wherever the user is looking.
+        private System.Collections.IEnumerator PlaceTableInFrontOfUser(Transform head)
+        {
+            var table = patternGuides.parent;
+            for (int frame = 0; frame < 30 && head.localPosition == Vector3.zero; frame++) yield return null;
+            yield return null;
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+            forward.Normalize();
+            var floor = head.position;
+            floor.y = table.position.y;
+            table.SetPositionAndRotation(floor + forward * 0.7f, Quaternion.LookRotation(forward, Vector3.up));
+        }
+
+        // Desktop: the panels sit in a left column; the table view fills the rest of the window.
+        private bool onDesktop;
+        private float PanelWidth => (640 + 2 * SpatialUI.DesktopMargin) * SpatialUI.DesktopScale;
 
         private void OnDestroy()
         {
             if (cuttingPanel != null) Destroy(cuttingPanel);
             if (setupPanel != null) Destroy(setupPanel);
             if (lineMaterial != null) Destroy(lineMaterial);
+            if (activeCutMaterial != null)
+            {
+                Destroy(activeCutMaterial.mainTexture);
+                Destroy(activeCutMaterial);
+            }
             if (stitchMaterial != null)
             {
                 Destroy(stitchMaterial.mainTexture);
@@ -292,6 +367,7 @@ namespace ChalkLess
             if (workspaceCamera != null)
             {
                 float split = Mathf.Min(0.6f, PanelWidth / Screen.width);
+                if (desktopSidebar != null) desktopSidebar.anchorMax = new Vector2(split, 1);
                 workspaceCamera.rect = new Rect(split, 0, 1 - split, 1);
                 float aspect = workspaceCamera.pixelWidth / (float)Mathf.Max(1, workspaceCamera.pixelHeight);
                 workspaceCamera.orthographicSize = Mathf.Max(0.69f, 1.03f / Mathf.Max(0.01f, aspect));
@@ -321,7 +397,12 @@ namespace ChalkLess
                     line.startColor = line.endColor = active
                         ? (stitch ? ChalkLessTheme.GuideStitch : index == 1 ? ChalkLessTheme.GuideMeasure : ChalkLessTheme.GuideActive)
                         : index < step ? ChalkLessTheme.GuideDone : ChalkLessTheme.GuideUpcoming;
-                    if (!stitch) line.widthMultiplier = active ? ActiveCutWidth : CutWidth;
+                    if (!stitch)
+                    {
+                        bool cutting = active && measured && index >= 2;
+                        line.sharedMaterial = cutting ? activeCutMaterial : lineMaterial;
+                        line.widthMultiplier = cutting ? GlowWidth : active ? ActiveCutWidth : CutWidth;
+                    }
                 }
             }
         }
@@ -334,7 +415,6 @@ namespace ChalkLess
                 garment = definition;
                 ResetMeasurements();
             }
-            scroll = Vector2.zero;
             step = EnterMeasurements;
         }
 
@@ -344,18 +424,25 @@ namespace ChalkLess
             measurementError = null;
         }
 
-        private bool BuildMeasuredPattern()
+        private bool TryReadMeasurements(out int[] values)
         {
-            var values = new int[measurements.Length];
+            InvalidMeasurementIndex = -1;
+            values = new int[measurements.Length];
             for (int index = 0; index < values.Length; index++)
             {
                 if (int.TryParse(measurements[index], out values[index]) &&
                     values[index] >= garment.Minimums[index] && values[index] <= garment.Maximums[index]) continue;
+                InvalidMeasurementIndex = index;
                 measurementError = $"{garment.Measurements[index]} must be {garment.Minimums[index]}–{garment.Maximums[index]} cm.";
                 return false;
             }
             measurementError = garment.Validate(values);
-            if (measurementError != null) return false;
+            return measurementError == null;
+        }
+
+        private bool BuildMeasuredPattern()
+        {
+            if (!TryReadMeasurements(out var values)) return false;
             var cut = garment.Cut(values);
             var fitted = PatternLayout.AutoFit(cut, fabric);
             if (fitted == null)
@@ -436,14 +523,19 @@ namespace ChalkLess
         /// <summary>Saves the current measurements; on a headset the system keyboard asks for the client's name first.</summary>
         public void SaveClient()
         {
-            if (Array.Exists(measurements, value => !int.TryParse(value, out _)))
-            {
-                measurementError = "Fix the measurements before saving.";
-                return;
-            }
+            if (!TryReadMeasurements(out _)) return;
             if (TouchScreenKeyboard.isSupported)
                 nameKeyboard = TouchScreenKeyboard.Open(clients.NextDefaultName(), TouchScreenKeyboardType.Default, false, false, false, false, "Client name");
             else StoreClient(clients.NextDefaultName());
+        }
+
+        // Desktop shortcuts while the guide runs: Right/Space = next, Left/Backspace = back.
+        private void HandleKeyboard()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard == null || !IsGuideVisible) return;
+            if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame) NextGuideStep();
+            else if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame) PreviousGuideStep();
         }
 
         private void StoreClient(string name)
@@ -455,6 +547,7 @@ namespace ChalkLess
 
         private void Update()
         {
+            HandleKeyboard();
             if (nameKeyboard == null || nameKeyboard.status == TouchScreenKeyboard.Status.Visible) return;
             if (nameKeyboard.status == TouchScreenKeyboard.Status.Done) StoreClient(nameKeyboard.text);
             nameKeyboard = null;
@@ -599,6 +692,22 @@ namespace ChalkLess
         private const float StitchWidth = 0.002f;
         private const float CutWidth = 0.003f;
         private const float ActiveCutWidth = 0.005f;
+        private const float GlowWidth = 0.012f;
+
+        private static Texture2D CreateCutGlow()
+        {
+            const int samples = 64;
+            var texture = new Texture2D(1, samples, TextureFormat.RGBA32, false)
+                { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < samples; y++)
+            {
+                float distance = Mathf.Abs(2f * (y + 0.5f) / samples - 1) * GlowWidth / 2;
+                float fade = Mathf.InverseLerp(GlowWidth / 2, ActiveCutWidth / 2, distance);
+                texture.SetPixel(0, y, new Color(1, 1, 1, fade * fade));
+            }
+            texture.Apply(false, true);
+            return texture;
+        }
         private const float DashPeriod = 0.022f;
         private const int DashPixels = 22;
         private const int DashOnPixels = 12;
