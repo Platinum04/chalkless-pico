@@ -30,6 +30,7 @@ namespace ChalkLess
         private int libraryPage, measurementPage;
         private bool desktopInput;
         private string builtKey;
+        private bool focusPage;
         private readonly List<Action> refreshers = new List<Action>();
 
         public static GameObject Create(ChalkLessWorkspace workspace, Transform anchor, Camera camera, bool desktop)
@@ -71,6 +72,13 @@ namespace ChalkLess
             {
                 builtKey = key;
                 Rebuild(stage);
+                if (desktopInput && focusPage)
+                {
+                    var field = content.GetComponentInChildren<TMP_InputField>();
+                    if (field) { field.Select(); field.ActivateInputField(); }
+                    else content.GetComponentsInChildren<Button>().FirstOrDefault(b => b.IsInteractable())?.Select();
+                }
+                focusPage = false;
             }
             foreach (var refresh in refreshers) refresh();
             if (desktopInput) HandleTabNavigation();
@@ -81,6 +89,12 @@ namespace ChalkLess
             var keyboard = Keyboard.current;
             var events = EventSystem.current;
             if (keyboard == null || !keyboard.tabKey.wasPressedThisFrame || events == null) return;
+            MoveKeyboardFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
+        }
+
+        private void MoveKeyboardFocus(bool reverse)
+        {
+            var events = EventSystem.current;
             var controlsInOrder = content.GetComponentsInChildren<Selectable>()
                 .Where(control => control.IsActive() && control.IsInteractable())
                 .OrderByDescending(control => Mathf.RoundToInt(content.InverseTransformPoint(control.transform.position).y))
@@ -88,7 +102,6 @@ namespace ChalkLess
                 .ToArray();
             if (controlsInOrder.Length == 0) return;
             int current = Array.FindIndex(controlsInOrder, item => item.gameObject == events.currentSelectedGameObject);
-            bool reverse = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
             int next = current < 0 ? (reverse ? controlsInOrder.Length - 1 : 0)
                 : (current + (reverse ? -1 : 1) + controlsInOrder.Length) % controlsInOrder.Length;
             var target = controlsInOrder[next];
@@ -168,6 +181,7 @@ namespace ChalkLess
             void Change(int next)
             {
                 select(next);
+                focusPage = true;
                 builtKey = null;
             }
             SpatialUI.Button(content, "Previous", Pad, y, 108, 40, ButtonKind.Secondary,

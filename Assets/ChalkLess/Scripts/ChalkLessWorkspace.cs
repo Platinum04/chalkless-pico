@@ -289,6 +289,12 @@ namespace ChalkLess
             {
                 if (rig != null) rig.gameObject.SetActive(false);
                 workspaceCamera = desktop != null ? desktop : Camera.main;
+                if (workspaceCamera && !FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Any(listener => listener.enabled))
+                {
+                    var listener = workspaceCamera.GetComponent<AudioListener>();
+                    if (!listener) listener = workspaceCamera.gameObject.AddComponent<AudioListener>();
+                    listener.enabled = true;
+                }
                 panelCamera = workspaceCamera;
             }
             fabricObject = patternGuides.parent.Find("Fabric");
@@ -689,7 +695,7 @@ namespace ChalkLess
         }
 
         // One dash period (12 mm on, 10 mm off) across DashPixels texels, tiled along the line.
-        private const float StitchWidth = 0.002f;
+        private const float StitchWidth = 0.003f;
         private const float CutWidth = 0.003f;
         private const float ActiveCutWidth = 0.005f;
         private const float GlowWidth = 0.012f;
@@ -703,7 +709,9 @@ namespace ChalkLess
             {
                 float distance = Mathf.Abs(2f * (y + 0.5f) / samples - 1) * GlowWidth / 2;
                 float fade = Mathf.InverseLerp(GlowWidth / 2, ActiveCutWidth / 2, distance);
-                texture.SetPixel(0, y, new Color(1, 1, 1, fade * fade));
+                // A narrow dark shoulder gives the centre contrast even on blue or light prints.
+                float ink = Mathf.SmoothStep(0.14f, 1, Mathf.InverseLerp(0.0032f, 0.0022f, distance));
+                texture.SetPixel(0, y, new Color(ink, ink, ink, fade * fade));
             }
             texture.Apply(false, true);
             return texture;
@@ -714,12 +722,17 @@ namespace ChalkLess
 
         private static Texture2D CreateDashTexture()
         {
-            var texture = new Texture2D(DashPixels, 1, TextureFormat.RGBA32, false)
+            const int rows = 8;
+            var texture = new Texture2D(DashPixels, rows, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Repeat,
                 filterMode = FilterMode.Point
             };
-            for (int x = 0; x < DashPixels; x++) texture.SetPixel(x, 0, x < DashOnPixels ? Color.white : Color.clear);
+            for (int y = 0; y < rows; y++)
+            {
+                var ink = y < 2 || y >= rows - 2 ? Color.gray : Color.white;
+                for (int x = 0; x < DashPixels; x++) texture.SetPixel(x, y, x < DashOnPixels ? ink : Color.clear);
+            }
             texture.Apply();
             return texture;
         }
@@ -736,7 +749,7 @@ namespace ChalkLess
             if (stitch)
             {
                 line.textureMode = LineTextureMode.Tile;
-                line.textureScale = new Vector2(StitchWidth / DashPeriod, 1);
+                line.textureScale = new Vector2(1 / DashPeriod, 1);
             }
             line.shadowCastingMode = ShadowCastingMode.Off;
             return line;
