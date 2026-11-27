@@ -22,6 +22,7 @@ namespace ChalkLess
         private GarmentDefinition garment = GarmentCatalog.All[0];
         private int step = SelectGarment;
         private Material lineMaterial;
+        private Material markMaterial, labelMaterial;
         private Material activeCutMaterial;
         private Material stitchMaterial;
         private Camera workspaceCamera;
@@ -289,7 +290,7 @@ namespace ChalkLess
             {
                 if (rig != null) rig.gameObject.SetActive(false);
                 workspaceCamera = desktop != null ? desktop : Camera.main;
-                if (workspaceCamera && !FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Any(listener => listener.enabled))
+                if (workspaceCamera && !FindObjectsByType<AudioListener>().Any(listener => listener.enabled))
                 {
                     var listener = workspaceCamera.GetComponent<AudioListener>();
                     if (!listener) listener = workspaceCamera.gameObject.AddComponent<AudioListener>();
@@ -303,6 +304,10 @@ namespace ChalkLess
             ApplyFabricObject();
             clients = ClientProfiles.Load();
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
+            var markTexture = new Texture2D(1, 8, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 8; y++) markTexture.SetPixel(0, y, y < 2 || y >= 6 ? new Color(.12f,.12f,.12f) : Color.white);
+            markTexture.Apply(false, true);
+            markMaterial = new Material(lineMaterial) { mainTexture = markTexture };
             activeCutMaterial = new Material(lineMaterial) { mainTexture = CreateCutGlow() };
             stitchMaterial = new Material(lineMaterial) { mainTexture = CreateDashTexture() };
             ResetMeasurements();
@@ -356,6 +361,8 @@ namespace ChalkLess
             if (cuttingPanel != null) Destroy(cuttingPanel);
             if (setupPanel != null) Destroy(setupPanel);
             if (lineMaterial != null) Destroy(lineMaterial);
+            if (markMaterial) { Destroy(markMaterial.mainTexture); Destroy(markMaterial); }
+            if (labelMaterial) Destroy(labelMaterial);
             if (activeCutMaterial != null)
             {
                 Destroy(activeCutMaterial.mainTexture);
@@ -598,7 +605,7 @@ namespace ChalkLess
         }
 
         private const string MarkName = "Mark";
-        private const float MarkWidth = 0.002f;
+        private const float MarkWidth = 0.004f;
         private const float MarkLabelHeight = 0.12f; // TextMeshPro 3D font size: about 1.2 cm cap height.
 
         private void AddMark(Transform group, PatternMark mark, double width, double length)
@@ -608,7 +615,9 @@ namespace ChalkLess
                 AddPath(group, path, false, width, length);
                 var line = group.GetChild(group.childCount - 1);
                 line.name = MarkName;
-                line.GetComponent<LineRenderer>().widthMultiplier = MarkWidth;
+                var renderer = line.GetComponent<LineRenderer>();
+                renderer.widthMultiplier = MarkWidth;
+                renderer.sharedMaterial = markMaterial;
             }
             if (string.IsNullOrEmpty(mark.Label)) return;
             var label = new GameObject(mark.Label, typeof(RectTransform)).AddComponent<TMPro.TextMeshPro>();
@@ -620,6 +629,14 @@ namespace ChalkLess
             label.transform.localRotation = Quaternion.Euler(90, -Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, 0);
             label.rectTransform.sizeDelta = new Vector2(0.4f, 0.03f);
             label.font = SpatialUI.Font;
+            if (!labelMaterial)
+            {
+                labelMaterial = new Material(label.fontSharedMaterial);
+                labelMaterial.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, new Color32(40, 28, 15, 255));
+                labelMaterial.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, .24f);
+                labelMaterial.EnableKeyword("OUTLINE_ON");
+            }
+            label.fontSharedMaterial = labelMaterial;
             label.fontSize = MarkLabelHeight;
             label.fontStyle = TMPro.FontStyles.Bold;
             label.characterSpacing = 12;

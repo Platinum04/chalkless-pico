@@ -31,6 +31,7 @@ namespace ChalkLess
         private bool desktopInput;
         private string builtKey;
         private bool focusPage;
+        private int focusMeasurement = -1;
         private readonly List<Action> refreshers = new List<Action>();
 
         public static GameObject Create(ChalkLessWorkspace workspace, Transform anchor, Camera camera, bool desktop)
@@ -74,11 +75,14 @@ namespace ChalkLess
                 Rebuild(stage);
                 if (desktopInput && focusPage)
                 {
-                    var field = content.GetComponentInChildren<TMP_InputField>();
+                    var fields = content.GetComponentsInChildren<TMP_InputField>();
+                    var field = focusMeasurement >= 0 ? fields.FirstOrDefault(f =>
+                        f.name == "Edit " + workspace.MeasurementName(focusMeasurement)) : fields.FirstOrDefault();
                     if (field) { field.Select(); field.ActivateInputField(); }
                     else content.GetComponentsInChildren<Button>().FirstOrDefault(b => b.IsInteractable())?.Select();
                 }
                 focusPage = false;
+                focusMeasurement = -1;
             }
             foreach (var refresh in refreshers) refresh();
             if (desktopInput) HandleTabNavigation();
@@ -250,6 +254,7 @@ namespace ChalkLess
                     field.targetGraphic = fieldBox;
                     field.contentType = TMP_InputField.ContentType.IntegerNumber;
                     field.characterLimit = 4;
+                    field.SetTextWithoutNotify(workspace.MeasurementValue(captured));
                     field.onValueChanged.AddListener(text => workspace.SetMeasurement(captured, text));
                     fieldBox.gameObject.SetActive(true);
                     refreshers.Add(() => { if (!field.isFocused) field.SetTextWithoutNotify(workspace.MeasurementValue(captured)); });
@@ -268,6 +273,8 @@ namespace ChalkLess
                 {
                     if (workspace.PreviewPattern() || workspace.InvalidMeasurementIndex < 0) return;
                     measurementPage = workspace.InvalidMeasurementIndex / perPage;
+                    focusMeasurement = workspace.InvalidMeasurementIndex;
+                    focusPage = true;
                     builtKey = null;
                 });
         }
