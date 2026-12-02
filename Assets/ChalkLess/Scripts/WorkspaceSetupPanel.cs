@@ -200,16 +200,30 @@ namespace ChalkLess
         private void BuildCalibration()
         {
             Header("Workspace", "Align the table");
-            SpatialUI.Text(content, "Match the virtual surface height and edges to your tabletop. Each move is 1 cm.", Pad, 92, Inner, 56, 18, ChalkLessTheme.TextPrimary);
+            SpatialUI.Text(content, "Match the height and edges to your tabletop. Choose a move size.", Pad, 92, Inner, 56, 18, ChalkLessTheme.TextPrimary);
+            float moveCm = 1f;
             string[] captions = { "Left", "Right", "Lower", "Raise", "Closer", "Further", "Turn −1°", "Turn +1°" };
-            Action[] actions = { () => workspace.MoveTable(-1,0,0), () => workspace.MoveTable(1,0,0),
-                () => workspace.MoveTable(0,-1,0), () => workspace.MoveTable(0,1,0),
-                () => workspace.MoveTable(0,0,-1), () => workspace.MoveTable(0,0,1),
+            Action[] actions = { () => workspace.MoveTable(-moveCm, 0, 0), () => workspace.MoveTable(moveCm, 0, 0),
+                () => workspace.MoveTable(0, -moveCm, 0), () => workspace.MoveTable(0, moveCm, 0),
+                () => workspace.MoveTable(0, 0, -moveCm), () => workspace.MoveTable(0, 0, moveCm),
                 () => workspace.TurnTable(-1), () => workspace.TurnTable(1) };
             for (int i = 0; i < captions.Length; i++)
                 SpatialUI.Button(content, captions[i], Pad + i % 4 * 137, 168 + i / 4 * 56, 128, 48, ButtonKind.Secondary, actions[i]);
-            SpatialUI.Text(content, "Measure between the two end ticks with a tape. They should be 20 cm apart.", Pad, 300, Inner, 74, 18, ChalkLessTheme.TextPrimary);
-            SpatialUI.Button(content, "20 cm verified", Pad, FooterY, 200, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
+            Button moveSize = null;
+            moveSize = SpatialUI.Button(content, "Move size: 1 cm", Pad, 280, 200, 44, ButtonKind.Secondary, () =>
+            {
+                moveCm = moveCm == 1f ? 0.1f : 1f;
+                moveSize.GetComponentInChildren<TextMeshProUGUI>().text = moveCm == 1f ? "Move size: 1 cm" : "Move size: 1 mm";
+            });
+            SpatialUI.Button(content, "Mark corners", Pad + 216, 280, 180, 44, ButtonKind.Secondary, workspace.BeginCornerPick);
+            var hint = SpatialUI.Text(content, workspace.CornerHint,
+                Pad, 334, Inner, 60, 18, ChalkLessTheme.TextPrimary);
+            var verify = SpatialUI.Button(content, "Scale verified", Pad, FooterY, 200, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
+            refreshers.Add(() =>
+            {
+                hint.text = workspace.CornerHint;
+                verify.interactable = !workspace.PickingCorners;
+            });
             SpatialUI.Button(content, "Back", Width - Pad - 100, FooterY, 100, 44, ButtonKind.Ghost, () => workspace.FinishCalibration(false));
         }
 
@@ -284,6 +298,15 @@ namespace ChalkLess
         private void BuildReview()
         {
             Header(workspace.IsReferencePreview ? "Sample preview" : "Review layout", workspace.Garment);
+            if (!workspace.IsReferencePreview)
+            {
+                string Caption() => "Fabric: " + workspace.FabricContrast;
+                var contrast = SpatialUI.Button(content, Caption(), Width - Pad - 160, Pad, 160, 40,
+                    ButtonKind.Secondary, workspace.CycleFabricContrast, fontSize: 16);
+                var caption = contrast.GetComponentInChildren<TextMeshProUGUI>();
+                // Update the caption only on a selection, alongside the guide colours.
+                contrast.onClick.AddListener(() => caption.text = Caption());
+            }
             SpatialUI.Box(content, "Dimensions", Pad, 96, Inner, 40, ChalkLessTheme.SurfaceSunken, 20);
             var dimensions = SpatialUI.Text(content, "", Pad + 18, 96, Inner - 36, 40, ChalkLessTheme.Body,
                 ChalkLessTheme.TextPrimary, FontStyles.Bold);

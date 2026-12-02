@@ -37,6 +37,29 @@ namespace ChalkLess.UI
         /// <summary>Transfer marks (fold brackets, grainlines): chalked, never cut.</summary>
         public static readonly Color GuideMark = Hex(0xF7B928);
 
+        public readonly struct GuidePalette
+        {
+            public readonly Color Active, Stitch, Done, Upcoming, Measure, Mark;
+
+            public GuidePalette(Color active, Color stitch, Color done, Color upcoming, Color measure, Color mark)
+            {
+                Active = active;
+                Stitch = stitch;
+                Done = done;
+                Upcoming = upcoming;
+                Measure = measure;
+                Mark = mark;
+            }
+        }
+
+        public static readonly GuidePalette[] FabricPalettes = {
+            new GuidePalette(GuideActive, GuideStitch, GuideDone, GuideUpcoming, GuideMeasure, GuideMark),
+            new GuidePalette(Hex(0x00358A), Hex(0x432948), Hex(0x465266, .70f),
+                Hex(0x263446, .90f), Hex(0x005937), Hex(0x742A00)),
+            new GuidePalette(Hex(0x7DEEFF), Color.white, Hex(0xA4B9C6, .75f),
+                Hex(0xCEDFE8), Hex(0x93FFC1), Hex(0xFFE588))
+        };
+
         // ---- Shape (mm) ----
         public const float PanelRadius = 24;
         public const float CardRadius = 14;
