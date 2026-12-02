@@ -4,7 +4,11 @@
 
 Transferring a pattern to fabric takes time. It also leaves room for mistakes: a misplaced fold, a missed seam allowance, or a cut on the wrong line can cost a piece of cloth. ChalkLess aims to put the pattern at real size on the worktable and make the next action clear without taking the tailor’s eyes off the fabric.
 
-ChalkLess targets **Meta Quest 3** and **[XREAL AURA](https://www.xreal.com/aura), powered by [Android XR](https://www.android.com/xr/)**. These are development targets, not claims of current device support.
+This repository is the **PICO port** of ChalkLess, built for the PICO Space Program. It targets the PICO platform and the official PICO emulator. The port is in progress; see the status table below.
+
+### Background
+
+ChalkLess began as a Meta Quest app, developed before November 18, 2026. This repository carries that history forward and ports the app to PICO.
 
 ## The tailoring workflow
 
@@ -44,8 +48,7 @@ The table shows the full collection planned for Unity. The current Editor previe
 | --- | --- |
 | Drafting and construction | Buba is implemented in pure C# with sleeve matching, separate cut and stitch paths, joined allowances and fold clipping. The other 15 recipes are not yet implemented. |
 | Editor preview | A top-down stand-in shows the generated Buba lay at scale and lets you move through its seven steps. |
-| Meta Quest 3 | XR packages are declared. Loader and feature setup, passthrough and table alignment still need on-device validation. |
-| XREAL AURA / Android XR | Planned; build integration and hardware validation are pending. |
+| PICO port | In progress: PICO SDK setup, emulator build, and table placement and alignment that work in the emulator. |
 | Tailor pilot | Fit, tracking, readability, comfort and fabric savings still need to be tested with real cloth and real cutting workflows. |
 
 The overlay supports the tailor’s judgement; it does not replace checking measurements, fit, grain or alignment before cutting.
