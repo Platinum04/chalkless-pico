@@ -33,6 +33,7 @@ namespace ChalkLess
 
             bool nextPressed = RisingEdge(controller, CommonUsages.primaryButton, ref nextHeld);
             bool backPressed = RisingEdge(controller, CommonUsages.secondaryButton, ref backHeld);
+            if (workspace.PickingCorners && nextPressed) workspace.ConfirmAimedCorner();
             if (!workspace.IsGuideVisible || nextPressed == backPressed) return;
             if (nextPressed) workspace.NextGuideStep();
             else workspace.PreviousGuideStep();

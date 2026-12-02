@@ -25,6 +25,19 @@ namespace ChalkLess
         private Material markMaterial, labelMaterial;
         private Material activeCutMaterial;
         private Material stitchMaterial;
+        private const string ContrastKey = "ChalkLess.FabricContrast";
+        private static readonly string[] ContrastLabels = { "Patterned", "Light", "Dark" };
+        private int contrast;
+        public string FabricContrast => ContrastLabels[contrast];
+        private ChalkLessTheme.GuidePalette Palette => ChalkLessTheme.FabricPalettes[contrast];
+
+        public void CycleFabricContrast()
+        {
+            contrast = (contrast + 1) % ContrastLabels.Length;
+            PlayerPrefs.SetInt(ContrastKey, contrast);
+            PlayerPrefs.Save();
+            visibleStep = int.MinValue;
+        }
         private Camera workspaceCamera;
         private RectTransform desktopSidebar;
         private int visibleStep = int.MinValue;
@@ -53,7 +66,84 @@ namespace ChalkLess
         public enum SetupStage { None, Garments, Measurements, Review, Clients, Summary, Calibration }
         private const int Calibrating = -5;
         private GameObject calibrationRuler;
-        private bool tableVerified;
+        private bool tableVerified, wasVerified;
+        private Vector3 originalPosition, leftCorner;
+        private Quaternion originalRotation;
+        private Camera alignmentCamera;
+        private GameObject cornerCursor;
+        private int cornersRemaining;
+        public bool PickingCorners => cornersRemaining > 0;
+        public string CornerHint { get; private set; }
+
+        public void BeginCornerPick()
+        {
+            if (step != Calibrating) return;
+            cornersRemaining = 2;
+            CornerHint = (onDesktop ? "Click" : "Aim the dot and press A at") +
+                $" the near-left corner. Fabric width: {fabric.WidthCm:0.#} cm.";
+            if (!cornerCursor)
+            {
+                cornerCursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                cornerCursor.name = "Fabric corner cursor";
+                Destroy(cornerCursor.GetComponent<Collider>());
+                cornerCursor.transform.SetParent(calibrationRuler.transform, false);
+                cornerCursor.transform.localScale = Vector3.one * 0.012f;
+                cornerCursor.GetComponent<Renderer>().sharedMaterial = lineMaterial;
+            }
+            cornerCursor.SetActive(false);
+        }
+
+        private bool TryAimCorner(out Vector3 point)
+        {
+            point = default;
+            if (!alignmentCamera) return false;
+            Ray ray;
+            if (onDesktop)
+            {
+                var mouse = UnityEngine.InputSystem.Mouse.current;
+                if (mouse == null) return false;
+                Vector2 pixel = mouse.position.ReadValue();
+                if (!alignmentCamera.pixelRect.Contains(pixel)) return false;
+                ray = alignmentCamera.ScreenPointToRay(pixel);
+            }
+            else ray = new Ray(alignmentCamera.transform.position, alignmentCamera.transform.forward);
+            var plane = new Plane(Vector3.up, patternGuides.position);
+            if (!plane.Raycast(ray, out float distance) || distance > 5f) return false;
+            point = ray.GetPoint(distance);
+            return true;
+        }
+
+        public void ConfirmAimedCorner()
+        {
+            if (PickingCorners && TryAimCorner(out var point)) MarkFabricCorner(point);
+        }
+
+        public void MarkFabricCorner(Vector3 point)
+        {
+            if (!PickingCorners || step != Calibrating) return;
+            if (cornersRemaining == 2)
+            {
+                leftCorner = point;
+                cornersRemaining = 1;
+                CornerHint = onDesktop ? "Click the near-right corner." : "Aim at the near-right corner and press A.";
+                return;
+            }
+            var edge = Vector3.ProjectOnPlane(point - leftCorner, Vector3.up);
+            double measuredCm = edge.magnitude * 100d;
+            const double widthToleranceCm = 0.5;
+            if (Math.Abs(measuredCm - fabric.WidthCm) > widthToleranceCm + 0.00001)
+            {
+                CornerHint = $"Edge {measuredCm:0.0} cm, fabric {fabric.WidthCm:0.#} cm. Retry the right corner, restart, or return to fabric settings.";
+                return;
+            }
+            var table = patternGuides.parent;
+            table.rotation = Quaternion.LookRotation(Vector3.Cross(edge.normalized, Vector3.up), Vector3.up);
+            var nearLeft = fabricObject.TransformPoint(new Vector3(-0.5f, 0.5f, -0.5f));
+            table.position += leftCorner - nearLeft;
+            cornersRemaining = 0;
+            cornerCursor.SetActive(false);
+            CornerHint = "Preview aligned. Check the 10 cm square and 20 cm ruler before confirming.";
+        }
         private int afterCalibration;
         private int cancelCalibration;
         public void OpenCalibration()
@@ -63,6 +153,11 @@ namespace ChalkLess
         {
             afterCalibration = next;
             cancelCalibration = cancel;
+            originalPosition = patternGuides.parent.position;
+            originalRotation = patternGuides.parent.rotation;
+            wasVerified = tableVerified;
+            cornersRemaining = 0;
+            CornerHint = "Set the tabletop height. Check the 10 cm square and 20 cm ruler with a tape.";
             tableVerified = false;
             step = Calibrating;
             if (!calibrationRuler)
@@ -77,6 +172,20 @@ namespace ChalkLess
                 ruler.positionCount = 4;
                 ruler.SetPositions(new[] { new Vector3(-0.1f,0,0.02f), new Vector3(-0.1f,0,0),
                     new Vector3(0.1f,0,0), new Vector3(0.1f,0,0.02f) });
+                var square = new GameObject("10 cm test square");
+                square.transform.SetParent(calibrationRuler.transform, false);
+                square.transform.localPosition = Vector3.forward * 0.09f;
+                var outline = square.AddComponent<LineRenderer>();
+                outline.useWorldSpace = false;
+                outline.sharedMaterial = lineMaterial;
+                outline.widthMultiplier = ruler.widthMultiplier;
+                outline.loop = true;
+                outline.positionCount = 4;
+                const float halfSide = 0.05f;
+                outline.SetPositions(new[] {
+                    new Vector3(-halfSide, 0, -halfSide), new Vector3(halfSide, 0, -halfSide),
+                    new Vector3(halfSide, 0, halfSide), new Vector3(-halfSide, 0, halfSide)
+                });
             }
             calibrationRuler.SetActive(true);
         }
@@ -85,8 +194,12 @@ namespace ChalkLess
         public void TurnTable(float degrees) => patternGuides.parent.Rotate(Vector3.up, degrees);
         public void FinishCalibration(bool verified)
         {
+            if (step != Calibrating || (verified && PickingCorners)) return;
+            if (!verified) patternGuides.parent.SetPositionAndRotation(originalPosition, originalRotation);
+            if (cornerCursor) cornerCursor.SetActive(false);
+            cornersRemaining = 0;
             calibrationRuler.SetActive(false);
-            tableVerified = verified;
+            tableVerified = verified || wasVerified;
             step = verified ? afterCalibration : cancelCalibration;
             if (verified && step >= 0) SaveGuide();
         }
@@ -298,6 +411,8 @@ namespace ChalkLess
                 }
                 panelCamera = workspaceCamera;
             }
+            contrast = Mathf.Clamp(PlayerPrefs.GetInt(ContrastKey, 0), 0, ContrastLabels.Length - 1);
+            alignmentCamera = panelCamera;
             fabricObject = patternGuides.parent.Find("Fabric");
             fabric = new FabricSize(PlayerPrefs.GetFloat(FabricWidthKey, (float)StandInFabric.WidthCm),
                 PlayerPrefs.GetFloat(FabricLengthKey, (float)StandInFabric.LengthCm));
@@ -397,23 +512,27 @@ namespace ChalkLess
                 foreach (Transform path in group)
                 {
                     var line = path.GetComponent<LineRenderer>();
-                    if (line == null) continue;
+                    if (line == null)
+                    {
+                        if (path.TryGetComponent<TMPro.TextMeshPro>(out var label)) label.color = Palette.Mark;
+                        continue;
+                    }
                     if (path.name == MarkName)
                     {
                         line.startColor = line.endColor = index > step && step >= 0
-                            ? ChalkLessTheme.GuideMark * new Color(1, 1, 1, 0.6f) : ChalkLessTheme.GuideMark;
+                            ? Palette.Mark * new Color(1, 1, 1, 0.6f) : Palette.Mark;
                         continue;
                     }
                     bool stitch = path.name == "Stitch";
                     line.enabled = !stitch || index == step;
                     bool active = index == step;
                     line.startColor = line.endColor = active
-                        ? (stitch ? ChalkLessTheme.GuideStitch : index == 1 ? ChalkLessTheme.GuideMeasure : ChalkLessTheme.GuideActive)
-                        : index < step ? ChalkLessTheme.GuideDone : ChalkLessTheme.GuideUpcoming;
+                        ? (stitch ? Palette.Stitch : index == 1 ? Palette.Measure : Palette.Active)
+                        : index < step ? Palette.Done : Palette.Upcoming;
                     if (!stitch)
                     {
                         bool cutting = active && measured && index >= 2;
-                        line.sharedMaterial = cutting ? activeCutMaterial : lineMaterial;
+                        line.sharedMaterial = cutting ? activeCutMaterial : contrast == 0 && measured ? markMaterial : lineMaterial;
                         line.widthMultiplier = cutting ? GlowWidth : active ? ActiveCutWidth : CutWidth;
                     }
                 }
@@ -560,6 +679,17 @@ namespace ChalkLess
 
         private void Update()
         {
+            if (PickingCorners)
+            {
+                bool aimed = TryAimCorner(out var point);
+                cornerCursor.SetActive(aimed);
+                if (aimed)
+                {
+                    cornerCursor.transform.position = point;
+                    if (onDesktop && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
+                        MarkFabricCorner(point);
+                }
+            }
             HandleKeyboard();
             if (nameKeyboard == null || nameKeyboard.status == TouchScreenKeyboard.Status.Visible) return;
             if (nameKeyboard.status == TouchScreenKeyboard.Status.Done) StoreClient(nameKeyboard.text);
@@ -642,7 +772,7 @@ namespace ChalkLess
             label.characterSpacing = 12;
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
-            label.color = ChalkLessTheme.GuideMark;
+            label.color = Palette.Mark;
             label.text = mark.Label;
         }
 

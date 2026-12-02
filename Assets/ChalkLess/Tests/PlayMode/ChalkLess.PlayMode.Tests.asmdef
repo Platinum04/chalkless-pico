@@ -1,0 +1,7 @@
+{
+    "name": "ChalkLess.PlayMode.Tests",
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false
+}
