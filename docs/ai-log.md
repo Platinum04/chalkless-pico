@@ -137,4 +137,4 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - The performance check returned **SKIPPED** (target type unknown/emulator; the runner samples real hardware only), so there is no FPS figure.
 - **Untested:** Selecting a garment with emulator hand or controller input. The keyboard shortcuts exist only inside the cutting guide (the full keyboard command set is P3).
 - **Input check (owner):** In the emulator the owner selected **Buba** on the garment panel with emulator input, and the Buba measurements screen opened (Neck, Shoulder, Chest, Top length, Sleeve length; Preview pattern). Evidence: `docs/evidence/p1e-measurements.png`.
-- **Owner decided:** P1 is done for the emulator. P1 runs in the PICO Emulator only; no real-device validation is claimed.
+- **Status:** All P1 checks pass in the PICO Emulator only; no real-device validation is claimed. Owner sign-off on P1 is pending.
