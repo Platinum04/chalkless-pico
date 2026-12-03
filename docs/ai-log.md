@@ -138,3 +138,16 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Untested:** Selecting a garment with emulator hand or controller input. The keyboard shortcuts exist only inside the cutting guide (the full keyboard command set is P3).
 - **Input check (owner):** In the emulator the owner selected **Buba** on the garment panel with emulator input, and the Buba measurements screen opened (Neck, Shoulder, Chest, Top length, Sleeve length; Preview pattern). Evidence: `docs/evidence/p1e-measurements.png`.
 - **Status:** All P1 checks pass in the PICO Emulator only; no real-device validation is claimed. Owner sign-off on P1 is pending.
+- **Owner decided (2026-12-03):** P1 signed off ("Yes, start P2").
+
+## 2026-12-03 · Claude Code (Claude Opus 5.5) · P2 slice 1: alignment maths and units
+
+- **Asked:** Start P2. The owner approved slice 1: alignment maths and units, tests only.
+- **Did:**
+  - Added `Core/Units.cs`, the single cm/mm/metre conversion.
+  - Added `Core/FabricAlignment.cs`, engine-free and in mm: two-corner pose from near-left and near-right, coincident-pick and width-mismatch rejection (5 mm, never stretched), fine and coarse nudge (1 mm/0.1°, 10 mm/1°) about the near-left corner, edit → preview → lock with the test-square check, Re-align, and a four-corner drift monitor (over 5 mm for 0.5 s; no observation reports "unverified").
+  - Added `Tests/Editor/FabricAlignmentTests.cs`.
+  - No scene, prefab, SDK or settings changes. The existing inline cm→m conversions in `ChalkLessWorkspace` move to `Units` in slice 2.
+- **Verified:** EditMode tests pass, **183/183** (158 existing including `DefaultDraftSnapshotTests`, plus 25 new). There is no emulator check yet; nothing is wired into the app.
+- **Owner decided:** Approved slice 1. The 5 mm / 0.5 s values are emulator defaults from the P2 plan, not tailoring tolerances.
+- **Next:** Slice 2: wire this into the setup panel, add the keyboard corner cursor, and switch the inline conversions to `Units`.
