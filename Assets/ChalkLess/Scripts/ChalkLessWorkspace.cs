@@ -392,10 +392,22 @@ namespace ChalkLess
                     enabled = false;
                     return;
                 }
-                if (desktop != null) desktop.gameObject.SetActive(false);
+                // This script lives on the Workspace Camera object: switch off only the desktop
+                // camera and listener, never the GameObject, or the workspace stops with it.
+                if (desktop != null)
+                {
+                    desktop.enabled = false;
+                    var desktopListener = desktop.GetComponent<AudioListener>();
+                    if (desktopListener) desktopListener.enabled = false;
+                }
                 workspaceCamera = null;
+                RequestHandTrackingPermission();
                 panelCamera = rig.Camera;
                 rig.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Floor;
+                // The XRI starter rig applies gravity; with no floor collider it falls forever and
+                // the table vanishes overhead (seen in the PICO emulator). The tailor stands still.
+                foreach (var gravity in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity.GravityProvider>(true))
+                    gravity.useGravity = false;
                 EnablePassthrough(rig.Camera);
                 StartCoroutine(PlaceTableInFrontOfUser(rig.Camera.transform));
             }
@@ -440,6 +452,21 @@ namespace ChalkLess
             pinch = gameObject.AddComponent<HandPinchInput>();
             pinch.Bind(this);
             Debug.Log($"ChalkLess workspace ready ({(headset ? "headset" : "desktop")}).", this);
+        }
+
+        // PICO OS: hand tracking needs a runtime grant. Without it the system takes focus and the
+        // XR session stops (black view). Same Unity Permission API the PICO SDK uses itself.
+        private const string HandTrackingPermission = "com.picovr.permission.HAND_TRACKING";
+
+        private static void RequestHandTrackingPermission()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (UnityEngine.Android.Permission.HasUserAuthorizedPermission(HandTrackingPermission)) return;
+            var callbacks = new UnityEngine.Android.PermissionCallbacks();
+            callbacks.PermissionDenied += _ =>
+                Debug.LogWarning("ChalkLess: hand tracking permission denied; keyboard and controller input still work.");
+            UnityEngine.Android.Permission.RequestUserPermission(HandTrackingPermission, callbacks);
+#endif
         }
 
         // Headset: show the real room behind the virtual table (Meta passthrough via AR Foundation).
