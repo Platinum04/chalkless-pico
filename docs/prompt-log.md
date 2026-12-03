@@ -24,3 +24,12 @@ Format: time (GMT+1) · agent (model) · **prompt** → result.
 | 12 | `okay , lets continue and mak eit perfect , and yeah , remmeber they said tehy will likely see oprompt log and how i prompt , kinldy make it perfect okay ,..and  yeah , whereis unity ?? its still not open yet` | Started a clean build without debug code. Created this prompt log. Next: input test, performance check, then open the Unity Editor (it must stay closed during CLI builds). |
 | 13 | `alright , now continue with your task` | Installed the clean build p1e: Focused, panel, table and fabric visible (`p1e-clean.png`). Ran `pico-app-performance-check`: SKIPPED, because the runner measures only real PICO hardware. Opened the Unity Editor for the owner. |
 | 14 | `the mearsuement scren open` | The owner selected Buba in the emulator; the agent confirmed with a screenshot (`p1e-measurements.png`). P1 input path verified. Committed. |
+| 15 | `Yes, start P2` | Recorded the owner's P1 sign-off. Started P2 by reading the approved plan; proposed the first slice for approval before writing code. |
+
+## 2026-12-03 · Claude Code (Claude Opus 5.5) · P2 slice 1: alignment maths
+
+| # | Owner prompt (verbatim) | What the agent did |
+| --- | --- | --- |
+| 16 | `Yes, go ahead` | Wrote `Core/Units.cs`, `Core/FabricAlignment.cs` and `Tests/Editor/FabricAlignmentTests.cs` (engine-free, mm). The CLI test run was blocked because the owner's Unity Editor had the project open; asked the owner to close it or run the tests in the Editor. |
+| 17 | `Closed Unity` | Ran the full EditMode suite with the Unity CLI: 183/183 passed (158 existing including the golden draft tests, plus 25 new alignment tests). |
+| 18 | `Yes, commit` | Committed P2 slice 1. |
