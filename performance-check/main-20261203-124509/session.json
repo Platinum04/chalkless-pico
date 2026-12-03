@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "application": {
+    "package": "com.platinum04.chalkless",
+    "form": null,
+    "build": {
+      "type": "release",
+      "note": "Unity CLI build, Build type Release in player log"
+    },
+    "evidence": [
+      {
+        "source": "C:\\SpaceProgram\\builds\\ChalkLess-pico-p1e.apk",
+        "package": "com.platinum04.chalkless",
+        "form": null,
+        "declaration": null,
+        "reader": "aapt2"
+      }
+    ]
+  },
+  "scenario": {
+    "description": null,
+    "timingBasis": null,
+    "plannedSeconds": 30,
+    "timeoutSeconds": null
+  },
+  "device": {
+    "id": null,
+    "type": "unknown",
+    "evidence": null
+  },
+  "cli": "pico-cli",
+  "port": null,
+  "state": "not-started",
+  "collection": "NOT_RUN",
+  "limitations": [
+    "Build note: Unity CLI build, Build type Release in player log",
+    "Missing --scenario",
+    "Missing --timing-basis",
+    "Missing --cli-ready (caller-established CLI usability)",
+    "Missing --form (unresolved from selected sources)"
+  ],
+  "artifacts": {
+    "session": "C:\\Users\\USER\\Desktop\\Unity Project\\chalkless-pico\\performance-check\\main-20261203-124509\\session.json",
+    "summary": "C:\\Users\\USER\\Desktop\\Unity Project\\chalkless-pico\\performance-check\\main-20261203-124509\\summary.md",
+    "report": "C:\\Users\\USER\\Desktop\\Unity Project\\chalkless-pico\\performance-check\\main-20261203-124509\\live.json"
+  },
+  "result": {
+    "status": "SKIPPED",
+    "metrics": {},
+    "coverage": {
+      "complete": false,
+      "notes": [
+        "Not sampled"
+      ]
+    }
+  }
+}

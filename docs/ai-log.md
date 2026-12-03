@@ -10,6 +10,8 @@ How ChalkLess was ported to PICO with AI agents. One entry per phase or session.
 
 Entry format: date · agent (model) · phase · what was asked · what the agent did · how it was verified · owner decisions · open issues.
 
+The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03 on.
+
 ---
 
 ## 2026-12-02 · Claude Code (Claude Opus 5.5) · P0 audit
@@ -120,3 +122,19 @@ Entry format: date · agent (model) · phase · what was asked · what the agent
   - Hand/keyboard interaction, and the performance check.
   - The magenta URP-default cube did not render; the table and fabric did.
 - **Open:** Commit the P1 fixes, then exercise input (keyboard and webcam hands) and run the performance check before P1 sign-off.
+
+## 2026-12-03 · Claude Code (Claude Opus 5.5) · P1 clean build, performance check, prompt log
+
+- **Asked:** Continue and polish P1. Keep a prompt log the judges can read. Open Unity.
+- **Did:**
+  - Built `ChalkLess-pico-p1e.apk` (Release, IL2CPP, no debug code). Installed it with adb after an adb grant of HAND_TRACKING.
+  - Ran the PICO `pico-app-performance-check` skill runner (`performance-check/main-20261203-124509/session.json`).
+  - Added `docs/prompt-log.md` with the owner's prompts word for word.
+  - Opened the Editor with `unity open . --build-target Android`.
+- **Verified:**
+  - Session Focused about 8 s after launch and `ChalkLess workspace ready (headset).` logged.
+  - The garment panel, table and fabric are visible (`docs/evidence/p1e-clean.png`, plain capture).
+  - The performance check returned **SKIPPED** (target type unknown/emulator; the runner samples real hardware only), so there is no FPS figure.
+- **Untested:** Selecting a garment with emulator hand or controller input. The keyboard shortcuts exist only inside the cutting guide (the full keyboard command set is P3).
+- **Input check (owner):** In the emulator the owner selected **Buba** on the garment panel with emulator input, and the Buba measurements screen opened (Neck, Shoulder, Chest, Top length, Sleeve length; Preview pattern). Evidence: `docs/evidence/p1e-measurements.png`.
+- **Owner decided:** P1 is done for the emulator. P1 runs in the PICO Emulator only; no real-device validation is claimed.
