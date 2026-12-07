@@ -1,130 +1,71 @@
-ChalkLess is already built and working. This brief describes the target standard we are upgrading to: multi-device support, hands-free cutting, better alignment and accuracy, and cleaner architecture.
-- Do not rebuild from scratch. Keep what works.
-- Do not refactor working code just to match the folder layout in this brief. Move things gradually, only when a feature you are working on needs it.
-- Before changing anything, find out how the current app does each part (measurements, pattern generation, placement, rendering, steps). Treat the existing drafting formulas and pattern data as correct and owned by the project owner. Never change them unless asked.
-- Every upgrade must leave the current Quest build working. If a change would break existing behaviour, stop and ask.
-- Sections 4–7 are the target. Section 10 is the upgrade path to get there.
-ChalkLess is a mixed-reality tailoring app. A tailor enters a client's measurements, chooses a garment style, and sees the full-size pattern overlaid on real fabric on their own cutting table. They line the virtual pattern up with the fabric and follow step-by-step cutting guidance. Piece labels, fold marks, cut lines and stitch lines show what to cut, where to fold and which pieces go together.
+# CLAUDE.md — ChalkLess PICO port
+ChalkLess is already built and working. This repo is the **PICO port** of the original Quest app (history before 2026-11-18 is the Quest app; keep it intact). Target: PICO OS 6, running in the **official PICO Emulator** for the "Build with AI – PICO Space Program" hackathon (deadline 2027-02-01 21:00 GMT+1).
 
-Goal: less time drafting on paper or chalking fabric. The tailor stays in control of every cut. The app guides and never decides on its own.
+## What ChalkLess is
+A mixed-reality tailoring app. The tailor enters measurements, picks a style, and sees the full-size pattern on real fabric on their cutting table, with step-by-step cutting guidance. The app guides; the tailor decides every cut. Eyes on fabric, hands on tools: every interaction design decision follows from this.
 
-Core reality of use: the tailor's eyes are on the fabric and their hands are on scissors, pins or a tape measure. Every interaction design decision follows from this.
-Rules that follow:
-- Eye gaze is an optional enhancement, never required. Head direction is the baseline "gaze".
-- Every feature must have a path that works on all three devices, or must be clearly marked as device-specific with a fallback.
-- Colours must work on optical see-through (bright, never rely on dark or black lines).
-- Unity 6 (LTS), URP, Unity Build Profiles
-- OpenXR with XR Plug-in Management
-- Shared layer: AR Foundation, XR Interaction Toolkit (XRI), XR Hands, Input System
-- Quest / Meta: Meta XR Core SDK, MR Utility Kit (MRUK), Depth API, EnvironmentRaycastManager, Spatial Anchors
-- Android XR / Aura: Android XR Extensions for Unity, AR Foundation plane and anchor managers
-- Tooling: Unity CLI (editor, play mode, builds), Meta VR CLI metavr (device, simulator, docs, skills, MCP server)
-Never guess an API. Before using any Meta or Android XR API, check it: metavr docs search "<topic>" or the official Android XR / Unity docs. If unsure, say so and ask.
-One shared app, small per-device rigs. Never duplicate the main scene per device.
-```
-Assets/ChalkLess/
-  Core/                    # Pure C#, NO UnityEngine.XR / Meta / Android XR references
-    Measurements/          # Client, measurement set, units, validation
-    Patterns/              # Style templates, drafting rules, pattern pieces (polylines in mm)
-    Cutting/               # Cutting plan, steps, piece order, fold/notch/grain data
-    Persistence/           # Save/load clients, projects (JSON)
-  App/                     # Unity-side shared logic (MonoBehaviours, UI, rendering)
-    Rendering/             # Line renderer for cut/stitch/fold, labels, themes
-    Alignment/             # Placement + alignment flow (uses interfaces only)
-    Steps/                 # Step-by-step cutting flow UI/state machine
-    Input/                 # Command system (Next, Back, Repeat, ToggleLayer...)
-    UI/
-  Platform/
-    Abstractions/          # ISurfaceFinder, IAnchorStore, IInputProvider, IOcclusionProvider, IDeviceCapabilities, IDisplayProfile
-    Quest/                 # Meta implementations + Rig_Quest prefab
-    AndroidXR/             # Aura implementations + Rig_AndroidXR prefab
-    MetaGlasses/           # Glasses implementations + Rig_Glasses prefab
-    Editor/                # Simulated implementations for editor / XR Simulator
-  Scenes/
-    Bootstrap.unity        # Detects/selects platform, loads rig, loads Main additively
-    Main.unity             # Shared content scene
-  Tests/
-    EditMode/              # Core tests (pattern math, measurements, steps)
-    PlayMode/
-```
-- Separate assembly definitions for Core, App, Platform.Abstractions and each Platform folder. Core must compile with no XR packages.
-- Platform-specific code is selected by Build Profiles + scripting define symbols: CHALKLESS_QUEST, CHALKLESS_ANDROIDXR, CHALKLESS_METAGLASSES.
-- IDeviceCapabilities exposes: HasEyeTracking, HasHandTracking, HasDepthOcclusion, IsOpticalSeeThrough, HasTrackpad, SupportsPersistentAnchors. App code checks capabilities and never checks device names.
-- Editor: a "Simulate device" dropdown on Bootstrap loads the matching rig with simulated providers.
-- Measurements are entered in cm (inches optional) and stored internally in millimetres (float/double).
-- Pattern geometry lives in mm in a 2D "fabric space". Convert to Unity metres only at render time.
-- One conversion utility only. Unit-test it.
-- Assume tracking can drift by several mm. Always provide: 
-  - a 10 cm × 10 cm test square the tailor can check with a tape measure,
-  - a one-tap Re-align,
-  - a drift warning if the anchor/pose moves beyond a threshold.
-- Create/edit a client and a measurement set (bust/chest, waist, hip, shoulder, sleeve length, back length, inseam, etc. Required fields depend on the style).
-- Validate ranges and flag impossible combinations. Never silently "fix" a measurement.
-- Data entry happens before cutting (flat panel UI, keyboard-friendly, optional phone/tablet entry later).
-- Keep the existing styles and drafting logic. If they are hard-coded, they may later move into data-driven templates (JSON/ScriptableObject), but only with tests proving the output pattern is identical before and after.
-- Do not invent tailoring formulas. Any new formula goes in data, marked needsTailorReview: true until the project owner confirms it.
-- Output per piece: cut line (with seam allowance), stitch line, fold line(s), grainline, notches, label (piece name, "Cut 2", "On fold", size/client).
-1. Find the table: Quest uses EnvironmentRaycastManager (no room scan needed); Android XR uses AR Foundation plane detection. Both go behind ISurfaceFinder.
-2. Place a fabric rectangle (the tailor enters fabric width/length) on the table.
-3. Two-corner alignment: the tailor pinches (or points and confirms) two fabric corners. The rectangle snaps to them.
-4. Fine nudge (mm steps) for move/rotate, then Lock.
-5. Save with IAnchorStore (Quest: Spatial Anchors SaveAnchorAsync, store the UUID; Android XR: AR anchors / persistence where supported). Restore on next launch.
-6. Show the 10 cm test square, Re-align and the drift warning (section 5).
-- Thin, crisp world-space lines lying flat on the fabric (no z-fighting; small offset above the surface).
-- Line types must differ by pattern AND colour: cut = solid, stitch = dashed, fold = dash-dot plus a fold icon, grainline = arrow, notches = small ticks.
-- Colour themes the tailor can switch to contrast with the fabric (light fabric / dark fabric / patterned).
-- IDisplayProfile: on optical see-through (Aura), use bright colours only and expose dimming; on passthrough, normal palette.
-- Hand occlusion: where supported (Quest Depth API), lines render behind the tailor's hands. Elsewhere, fade lines near tracked hand joints.
-- Labels lie flat on the piece and stay readable from a standing position. Billboard only when the tailor looks at them.
-- State machine: Overview → Lay out pieces → For each piece: Highlight → Cut → Confirm → Next → Done.
-- Show only the current piece/line highlighted. Everything else is dimmed.
-- Show the step text: what to cut, fold info, how many ("Cut 2 on fold"), what it joins with.
-- Progress indicator (e.g. "Piece 3 of 7"). Back/Repeat are always available.
-- Nothing advances automatically while the tailor is cutting. The tailor confirms each step.
-Everything goes through one command system (Next, Back, Repeat, ToggleStitchLines, ToggleLabels, ReAlign, Menu), so every input method triggers the same commands:
-1. Voice commands: "next", "back", "repeat", "show stitch", "re-align".
-2. Keyboard / Bluetooth foot pedal (it appears as a keyboard): e.g. Space = Next, B = Back.
-3. Free-hand wrist menu (XR Hands): opens with a palm-up gesture plus a pinch on the non-dominant hand.
-4. Head direction + dwell to select large buttons.
-5. Puck trackpad on Aura.
-6. Eye gaze only if HasEyeTracking.
-- Never require the scissor hand. The tailor sets their dominant hand in settings.
-- Pause gesture recognition while cutting (a hand holding a tool tracks badly). Only explicit commands advance steps.
-- The tailor looks down at a table for a long time: put the UI near the table edge or on the wrist, never head-locked in the centre of view.
-- Large text, high contrast, minimal panels during cutting.
-- A clear "app is guidance only — check before cutting" notice in the first-run flow.
-- Recentre and "hide everything" commands for when the tailor needs a clear view.
-- Local JSON save for clients, measurements, projects, the last alignment and progress through the steps.
-- Export the pattern as SVG/PDF at 1:1 scale (a fallback for printing, and a way to verify the geometry).
-- Quest: steady 72 fps minimum (90 preferred). Android XR: hit the device target frame rate.
-- No allocations per frame in the render/step loops. Batch line meshes per piece.
-- EditMode tests for all Core math (unit conversion, drafting engine, seam allowance offset, step generation).
-- PlayMode smoke test: Bootstrap → simulated rig → place → align → step through one piece.
-1. Plan first. For any task, write a short plan (files, approach, risks) and wait for approval before writing code.
-2. One feature, bug or refactor per task. No "build the whole app" changes.
-3. Stay in scope. When working on one platform folder, do not touch other platform folders. Do not edit Core for a platform-specific fix.
-4. No new packages, SDK upgrades or project-settings changes without asking.
-5. Verify your own work every time: 
-   - Compile, and run EditMode tests through Unity CLI.
-   - Run play mode in the editor with the simulated rig, or the XR Simulator (metavr xrsim runtime activate).
-   - On Quest: metavr device health-check, then build and metavr app launch <package> --verify. Read the logs and take a headset screenshot through the metavr MCP server when useful.
-6. Look up docs, don't guess: metavr docs search "..." for Meta, and the official Android XR docs for Aura.
-7. Report at the end of every task: what changed (files), how it was verified, what is untested (e.g. "not tested on Aura hardware"), and the suggested next small task.
-8. Ask, don't assume, about tailoring rules, measurements, style details or anything that affects real cuts.
-```
-unity setup claude        # or: unity setup codex
-metavr init               # Meta VR agent skills + metavr MCP server
-metavr doctor             # check Unity, Java, Android SDK
-metavr device health-check
-```
-- U0 – Audit + gap report (no code changes): map how the existing app works today: scenes, scripts, packages, XR settings, how measurements become a pattern, how the pattern is placed, rendered and stepped through. Then produce a table: Feature in this brief → Exists / Partial / Missing → Risk → Effort. Propose the order of the upgrades below based on that table. Ask the owner's questions.
-- U1 – Safety net: add EditMode tests that capture the current pattern output for each existing style (golden tests), so later changes can't silently alter the patterns. Add a PlayMode smoke test of the current flow.
-- U2 – Accuracy and alignment upgrade: two-corner alignment, mm nudge, lock, 10 cm test square, Re-align, drift warning, anchor persistence (Quest first).
-- U3 – Hands-free input: wrap the existing actions in the command system, then add keyboard/foot pedal, voice, a free-hand wrist menu, head dwell and the cutting-mode gesture pause. Keep the existing inputs working.
-- U4 – Rendering upgrade: distinct line styles (pattern + colour), fabric-contrast themes, hand occlusion/fade, flat readable labels, current-step highlighting.
-- U5 – Step flow upgrade: "only the current piece is highlighted", progress, Back/Repeat, explicit confirm, piece-joining info.
-- U6 – Multi-device architecture: introduce Platform/Abstractions interfaces and IDeviceCapabilities by wrapping the existing Meta code (no behaviour change), add Bootstrap + rig prefabs, Build Profiles and define symbols, and the simulated editor rig.
-- U7 – Android XR / XREAL Aura port: Android XR implementations, optical see-through palette + dimming, trackpad, FOV check.
-- U8 – Meta Glasses port: confirm capabilities from docs, then adapt.
-- U9 – Polish and store readiness: persistence gaps, SVG/PDF 1:1 export, onboarding + safety notice, performance pass, store metadata.
-The order may change after U0, but U0 and U1 always come first.
+## Ownership rules (unchanged)
+- Do not rebuild from scratch. Keep what works; move code only when a feature needs it.
+- Drafting formulas and pattern data belong to the project owner. Never change them. Golden tests (`Assets/ChalkLess/Tests/Editor/DefaultDraftSnapshotTests.cs`) must stay green.
+- Do not invent tailoring formulas. Any new formula goes in data, marked `needsTailorReview: true`.
+- Validate measurements and flag impossible combinations. Never silently "fix" a value.
+- Measurements in cm (inches optional), stored in mm. Pattern geometry in mm fabric space; convert to metres only at render time through the one tested conversion utility.
+
+## Target platform
+- PICO-only build. No Meta SDK code or packages (`com.unity.xr.meta-openxr`, Meta OpenXR features, Quest controller profiles, Quest build menus are removed in P1).
+- Unity 6000.6.\*, URP, Android, OpenXR, **PICO OS 6 Unity SDK** from `Pico-Developer/PICO-Unity-SDK` (`com.bytedance.pico.xr`, namespace `ByteDance.PICO.XR`). XR Mode (immersive app with passthrough).
+- Never use the legacy PICO Unity Integration SDK, `Unity.XR.PXR`, or `com.unity.xr.picoxr`.
+- Shared layer stays: AR Foundation, XR Interaction Toolkit, XR Hands, Input System.
+- Only public PICO tools and features (hackathon rule).
+
+## Emulator reality
+- The demo runs in the PICO Emulator only. Passthrough there is simulated; hands come from webcam hand simulation. Never claim real-device validation.
+- Every feature needs an emulator-friendly path: a virtual table/fabric when no plane/mesh is available, keyboard fallback for every command, hands-first interaction (controller optional, never required).
+- Capability checks at runtime (hands, planes, anchors, mic). App code checks capabilities, never device names.
+
+## Tooling
+- `pico-cli` (setup, build, install, launch, logs, emulator control) and the PICO knowledge server (`query_graph`).
+- Unity CLI (`unity`) for editor, tests and builds.
+- **Never guess an API.** Check PICO knowledge/docs first; if unsure, say so and ask.
+
+## Accuracy and alignment
+Assume drift. Always provide a 10 cm × 10 cm test square, one-tap Re-align, a drift warning, two-corner alignment, mm nudge and Lock.
+
+## UI design direction
+- Panels follow **PICO's Cloud Crystal spatial design language** (PICO OS 6): translucent glass-like surfaces that adapt to the room, depth, soft light, rounded shapes, clear hierarchy (similar in spirit to visionOS glass). Look up the official Cloud Crystal guidelines through the PICO knowledge server or developer docs before building UI; never guess tokens or values.
+- Replace the old Meta Horizon styling (`ChalkLessTheme`, `SpatialUI`) gradually, keeping one token set.
+- Pattern lines stay bright and high-contrast on fabric; glass styling is for panels, not for cut/stitch lines.
+
+## Rendering
+Cut = solid, stitch = dashed, fold = dash-dot + icon, grainline = arrow, notches = ticks. Bright colours, switchable fabric-contrast themes. Labels flat on the piece.
+
+## Steps and input
+- Overview → Lay out → per piece: Highlight → Cut → Confirm → Next → Done. Only the current piece highlighted. Nothing advances automatically.
+- One command system (Next, Back, Repeat, ToggleStitchLines, ToggleLabels, ReAlign, Menu, HideAll). Inputs: keyboard/foot pedal, hand pinch/poke, wrist menu, head dwell, voice where supported.
+- Never require the scissor hand. Pause gesture recognition while cutting.
+
+## AI assistant (Claude API)
+- (a) Voice/text measurement entry parsed into the form for the tailor to confirm. Never auto-save or change values.
+- (b) Step help answered only from the current cutting plan data.
+- AI never invents or changes drafting formulas or pattern geometry.
+- **No API key in the APK.** Calls go through an owner-approved proxy.
+
+## Working rules
+1. Plan first (files, approach, risks); wait for approval.
+2. One phase/feature per task. Phases: P0 audit → P1 PICO build in emulator → P2 placement & alignment → P3 input/commands → P4 AI → P5 polish & demo path → P6 README, LICENSE, APK release, video script.
+3. No new packages, SDK upgrades or project-settings changes without asking.
+4. Verify every change: compile, EditMode tests, emulator run (pico-cli install/launch, logs, screenshot).
+5. Report: files changed, how verified, what is untested, next small task.
+6. Ask about tailoring rules, measurements or anything that affects real cuts.
+7. Commit or push only when asked. Never touch the original Quest repo (chalkless-unity).
+
+## AI agents and attribution (hackathon: "Build with AI")
+- This project is built by the owner with two coding agents: **Claude Code** and **OpenAI Codex**, plus the **PICO CLI** (`pico-cli`, its agent skills and the PICO Unity MCP tools). The owner decides; agents propose, implement and verify.
+- Shared rules live in this file and in `AGENTS.md` (same content). Keep them in sync.
+- **Credit the agent in every commit it helped write**, with a trailer line: `Co-Authored-By: Claude <noreply@anthropic.com>` for Claude Code, `Co-Authored-By: Codex <noreply@openai.com>` for Codex. Never hide AI involvement.
+- **Log every phase in `docs/ai-log.md`**: date, agent and model, what was asked, what it did (including PICO CLI commands and skills), how it was verified, and what the owner decided. Short entries; append, never rewrite history.
+- The judging criteria are in `docs/hackathon/judging.md`. Weigh plans against them.
+
+<!-- pico-cli:plugin-context:pico-unity-agentic-tools:start -->
+@./PICO-UNITY-AGENTIC-TOOLS.AGENTS.md
+<!-- pico-cli:plugin-context:pico-unity-agentic-tools:end -->

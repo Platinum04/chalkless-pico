@@ -151,3 +151,19 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Verified:** EditMode tests pass, **183/183** (158 existing including `DefaultDraftSnapshotTests`, plus 25 new). There is no emulator check yet; nothing is wired into the app.
 - **Owner decided:** Approved slice 1. The 5 mm / 0.5 s values are emulator defaults from the P2 plan, not tailoring tolerances.
 - **Next:** Slice 2: wire this into the setup panel, add the keyboard corner cursor, and switch the inline conversions to `Units`.
+
+## 2026-12-07 · Claude Code (Claude Opus 5.5) · Handoff to Codex
+
+- **Asked:** Summarize what's left, then assign the remaining plan to Codex.
+- **Did:** Wrote `docs/plans/codex-handoff.md`. It records the current state and queues P2 slice 2, P3, P4, P5 and P6, with the AGENTS.md rules repeated and a fallback if time runs short. No code changed.
+- **Owner decided:** Codex takes over the remaining phases, one task at a time with owner approval.
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · Task 0: verify the P1 baseline
+
+- **Asked:** Audit the pending P1 changes and explain what to commit or discard before P2 slice 2.
+- **Owner decided:** Approved keeping the PICO runtime settings, excluding generated debugger and IDE files, restoring the desktop URP asset, appending both logs, and making separate local runtime and documentation commits after verification.
+- **Did:** Matched the package lock and the four resolved PICO-related package cache entries to the signed-off `p1e` build. Verified the Android `PXR_Loader` and PICO settings references. Restored the desktop URP asset from `HEAD` and backed up the desktop diff and debugger assets under the ignored build output. Unity regenerated the debugger prefabs and input actions from the SDK.
+- **Verified:** `unity test --mode EditMode` passed **183/183**, including all 17 `DefaultDraftSnapshotTests`. `unity build --profile "Android™"` produced a fresh release APK using Unity 6000.6.9f1. The package was `com.platinum04.chalkless`, version `0.1.0` (code 4), SHA-256 `811703C244A81F62E094681D2E5E34DB1CE344E8B18E444561014778FD4688CE`.
+- **Emulator:** Used `pico-env-doctor`, `pico-unity-build`, `pico-emulator-usage`, `pico-cli-device-target`, and `pico-cli-screenshot`. Ran `pico-cli emulator start`, `app install --replace`, `app info`, `app launch`, `app logcat`, and plain `capture screenshot`. On PICO Emulator 6.3.0, `HAND_TRACKING` read back as granted, the XR session reached Focused, and Unity logged `ChalkLess workspace ready (headset).` The 2160 × 2158 screenshot shows the garment panel, worktable, and fabric. Evidence is in `build/outputs/p1-baseline-audit-20261207/` locally.
+- **Tooling:** Doctor reported PICO CLI 1.0.0 (public), general and Unity project plugins 1.0.0, Unity SDK 6.3.2, knowledge 6.3, emulator 6.3.0 and performance diagnostics 0.3.8. The Knowledge doctor reported a repairable error. The initial Unity CLI probe timed out, then the installed CLI completed both test and build commands.
+- **Open:** This run checked launch and rendering. Repeat input and alignment checks during P2 slice 2. The build repeated the earlier duplicate Newtonsoft.Json and native audio alignment warnings.
