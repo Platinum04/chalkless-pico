@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ChalkLess.Core;
 using ChalkLess.UI;
 using TMPro;
 using UnityEngine;
@@ -85,15 +86,25 @@ namespace ChalkLess
                 focusMeasurement = -1;
             }
             foreach (var refresh in refreshers) refresh();
-            if (desktopInput) HandleTabNavigation();
+            HandleKeyboardNavigation();
         }
 
-        private void HandleTabNavigation()
+        private void HandleKeyboardNavigation()
         {
             var keyboard = Keyboard.current;
             var events = EventSystem.current;
-            if (keyboard == null || !keyboard.tabKey.wasPressedThisFrame || events == null) return;
-            MoveKeyboardFocus(keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
+            if (keyboard == null || events == null) return;
+            if (keyboard.tabKey.wasPressedThisFrame)
+                MoveKeyboardFocus(keyboard.shiftKey.isPressed);
+
+            // XRUIInputModule has no keyboard submit by default when no action is assigned.
+            if (events.currentInputModule is UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule xr &&
+                xr.submitAction?.action?.enabled != true &&
+                (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) &&
+                events.currentSelectedGameObject &&
+                events.currentSelectedGameObject.transform.IsChildOf(content) &&
+                events.currentSelectedGameObject.TryGetComponent<Button>(out var button) && button.IsInteractable())
+                button.onClick.Invoke();
         }
 
         private void MoveKeyboardFocus(bool reverse)
@@ -199,32 +210,42 @@ namespace ChalkLess
 
         private void BuildCalibration()
         {
-            Header("Workspace", "Align the table");
-            SpatialUI.Text(content, "Match the height and edges to your tabletop. Choose a move size.", Pad, 92, Inner, 56, 18, ChalkLessTheme.TextPrimary);
-            float moveCm = 1f;
-            string[] captions = { "Left", "Right", "Lower", "Raise", "Closer", "Further", "Turn −1°", "Turn +1°" };
-            Action[] actions = { () => workspace.MoveTable(-moveCm, 0, 0), () => workspace.MoveTable(moveCm, 0, 0),
-                () => workspace.MoveTable(0, -moveCm, 0), () => workspace.MoveTable(0, moveCm, 0),
-                () => workspace.MoveTable(0, 0, -moveCm), () => workspace.MoveTable(0, 0, moveCm),
-                () => workspace.TurnTable(-1), () => workspace.TurnTable(1) };
+            Header("Workspace", "Align the fabric");
+            SpatialUI.Text(content, "Mark near-left and near-right. Arrows move the cursor, Enter marks, Tab returns to controls.",
+                Pad, 90, Inner, 62, 18, ChalkLessTheme.TextPrimary);
+            var size = NudgeStep.Fine;
+            double Move() => FabricAlignment.TranslateStepMm(size);
+            double Turn() => FabricAlignment.RotateStepDeg(size);
+            string[] captions = { "Left", "Right", "Lower", "Raise", "Closer", "Further", "Turn left", "Turn right" };
+            Action[] actions = { () => workspace.NudgeAlignment(-Move(), 0, 0, 0), () => workspace.NudgeAlignment(Move(), 0, 0, 0),
+                () => workspace.NudgeAlignment(0, -Move(), 0, 0), () => workspace.NudgeAlignment(0, Move(), 0, 0),
+                () => workspace.NudgeAlignment(0, 0, -Move(), 0), () => workspace.NudgeAlignment(0, 0, Move(), 0),
+                () => workspace.NudgeAlignment(0, 0, 0, Turn()), () => workspace.NudgeAlignment(0, 0, 0, -Turn()) };
             for (int i = 0; i < captions.Length; i++)
-                SpatialUI.Button(content, captions[i], Pad + i % 4 * 137, 168 + i / 4 * 56, 128, 48, ButtonKind.Secondary, actions[i]);
-            Button moveSize = null;
-            moveSize = SpatialUI.Button(content, "Move size: 1 cm", Pad, 280, 200, 44, ButtonKind.Secondary, () =>
             {
-                moveCm = moveCm == 1f ? 0.1f : 1f;
-                moveSize.GetComponentInChildren<TextMeshProUGUI>().text = moveCm == 1f ? "Move size: 1 cm" : "Move size: 1 mm";
+                var button = SpatialUI.Button(content, captions[i], Pad + i % 4 * 137, 158 + i / 4 * 54,
+                    128, 46, ButtonKind.Secondary, actions[i]);
+                refreshers.Add(() => button.interactable = workspace.CanEditAlignment);
+            }
+
+            string SizeLabel() => $"{Move():0} mm / {Turn():0.#}°";
+            var moveSize = SpatialUI.Button(content, SizeLabel(), Pad, 272, 150, 44, ButtonKind.Secondary, () =>
+            {
+                size = size == NudgeStep.Fine ? NudgeStep.Coarse : NudgeStep.Fine;
             });
-            SpatialUI.Button(content, "Mark corners", Pad + 216, 280, 180, 44, ButtonKind.Secondary, workspace.BeginCornerPick);
-            var hint = SpatialUI.Text(content, workspace.CornerHint,
-                Pad, 334, Inner, 60, 18, ChalkLessTheme.TextPrimary);
-            var verify = SpatialUI.Button(content, "Scale verified", Pad, FooterY, 200, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
+            var sizeLabel = moveSize.GetComponentInChildren<TextMeshProUGUI>();
+            SpatialUI.Button(content, "Mark corners (C)", Pad + 160, 272, 185, 44, ButtonKind.Secondary, workspace.BeginCornerPick);
+            var hint = SpatialUI.Text(content, workspace.CornerHint, Pad, 326, Inner, 65, 18, ChalkLessTheme.TextPrimary);
+            var verify = SpatialUI.Button(content, "Square checked (V)", Pad, FooterY, 210, 44, ButtonKind.Secondary, workspace.VerifyAlignmentSquare);
+            var lockButton = SpatialUI.Button(content, "Lock (L)", Pad + 225, FooterY, 145, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
             refreshers.Add(() =>
             {
+                sizeLabel.text = SizeLabel();
                 hint.text = workspace.CornerHint;
-                verify.interactable = !workspace.PickingCorners;
+                verify.interactable = workspace.CanCheckSquare;
+                lockButton.interactable = workspace.CanLockAlignment;
             });
-            SpatialUI.Button(content, "Back", Width - Pad - 100, FooterY, 100, 44, ButtonKind.Ghost, () => workspace.FinishCalibration(false));
+            SpatialUI.Button(content, "Cancel", Width - Pad - 100, FooterY, 100, 44, ButtonKind.Ghost, () => workspace.FinishCalibration(false));
         }
 
         private void BuildMeasurements()
@@ -322,6 +343,9 @@ namespace ChalkLess
             else
                 SpatialUI.Button(content, "Edit measurements", Pad, FooterY, 210, ChalkLessTheme.ButtonHeight, ButtonKind.Secondary,
                     workspace.EditMeasurements);
+            if (fabricControls)
+                SpatialUI.Button(content, "Re-align (R)", Pad + 218, FooterY, 116, 44, ButtonKind.Secondary,
+                    workspace.OpenCalibration, fontSize: 16);
             var start = SpatialUI.Button(content, workspace.IsReferencePreview ? "Review steps" : "Start cutting",
                 Width - Pad - 210, FooterY, 210, ChalkLessTheme.ButtonHeight, ButtonKind.Primary, workspace.StartGuide);
             refreshers.Add(() => start.interactable = workspace.CanStartGuide);

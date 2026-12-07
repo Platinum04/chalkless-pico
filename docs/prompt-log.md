@@ -100,3 +100,11 @@ Codex: read `AGENTS.md` first. Its rules win over this brief.
 ### 24. Owner approval
 
 > **Approve the P1 cleanup and commits.**
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · P2 slice 2
+
+### 25. Owner follow-up
+
+> `noe lest go , wahts next `
+| 26 | `how is it going , perfect to push to git ???` | Reviewed Codex P2 slice 2; recommended committing only its code and logs. |
+| 27 | `Yes, commit and push` | Committed P2 slice 2 (scripts, PlayMode test, logs) and pushed to origin/main. |
