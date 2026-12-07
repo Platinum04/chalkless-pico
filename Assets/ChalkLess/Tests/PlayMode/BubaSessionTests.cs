@@ -34,7 +34,13 @@ namespace ChalkLess.Tests
 
         private void ConfirmCalibrationIfRequested()
         {
-            if (Read<object>("Stage").ToString() == "Calibration") Call("FinishCalibration", true);
+            if (Read<object>("Stage").ToString() != "Calibration") return;
+            var fabric = GameObject.Find("10 cm test square").transform.parent.parent.Find("Fabric");
+            Call("BeginCornerPick");
+            Call("MarkFabricCorner", fabric.TransformPoint(new Vector3(-0.5f, 0.5f, -0.5f)));
+            Call("MarkFabricCorner", fabric.TransformPoint(new Vector3(0.5f, 0.5f, -0.5f)));
+            Call("VerifyAlignmentSquare");
+            Call("FinishCalibration", true);
         }
 
         [UnityTest]
@@ -65,9 +71,9 @@ namespace ChalkLess.Tests
                     Vector3 b = square.transform.TransformPoint(square.GetPosition((side + 1) % 4));
                     Assert.That(Vector3.Distance(a, b), Is.EqualTo(0.10f).Within(0.00001f));
                 }
-                var origin = square.transform.position;
-                Call("MoveTable", 0.1f, 0f, 0f);
-                Assert.That(Vector3.Distance(origin, square.transform.position), Is.EqualTo(0.001f).Within(0.00001f));
+                var originalSquare = square.transform.position;
+                Call("NudgeAlignment", 1d, 0d, 0d, 0d);
+                Assert.That(Vector3.Distance(originalSquare, square.transform.position), Is.EqualTo(0.001f).Within(0.00001f));
                 var table = square.transform.parent.parent;
                 var fabric = table.Find("Fabric");
                 Quaternion initialRotation = table.rotation;
@@ -87,11 +93,17 @@ namespace ChalkLess.Tests
                 Assert.That(fabric.localScale, Is.EqualTo(originalScale));
                 Call("FinishCalibration", false);
                 Assert.That(Quaternion.Angle(table.rotation, initialRotation), Is.LessThan(0.001f));
-                Assert.That(Vector3.Distance(square.transform.position, origin), Is.LessThan(0.00001f));
+                Assert.That(Vector3.Distance(square.transform.position, originalSquare), Is.LessThan(0.00001f));
                 Call("OpenCalibration");
                 Call("BeginCornerPick");
                 Call("MarkFabricCorner", left);
                 Call("MarkFabricCorner", right);
+                Call("FinishCalibration", true);
+                Assert.That(Read<object>("Stage").ToString(), Is.EqualTo("Calibration"));
+                Call("VerifyAlignmentSquare");
+                Call("NudgeAlignment", 1d, 0d, 0d, 0d);
+                Assert.That(Read<bool>("CanLockAlignment"), Is.False);
+                Call("VerifyAlignmentSquare");
                 Call("FinishCalibration", true);
                 Assert.That(square.gameObject.activeInHierarchy, Is.False);
                 int buba = Enumerable.Range(0, Read<int>("GarmentCount"))
@@ -131,6 +143,12 @@ namespace ChalkLess.Tests
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Fold"));
                 Call("NextGuideStep");
                 Call("NextGuideStep");
+                Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Neckline"));
+                Call("OpenCalibration");
+                Call("NextGuideStep");
+                Call("FinishCalibration", false);
+                Assert.That(Read<bool>("IsGuideVisible"), Is.False);
+                ConfirmCalibrationIfRequested();
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Neckline"));
                 Call("NudgeLayout", 5d, 0d);
                 Call("PreviousGuideStep");

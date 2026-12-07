@@ -4,6 +4,8 @@ using ChalkLess.Core;
 using ChalkLess.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace ChalkLess
 {
@@ -66,21 +68,32 @@ namespace ChalkLess
         public enum SetupStage { None, Garments, Measurements, Review, Clients, Summary, Calibration }
         private const int Calibrating = -5;
         private GameObject calibrationRuler;
-        private bool tableVerified, wasVerified;
-        private Vector3 originalPosition, leftCorner;
+        private AlignmentSession alignment = new AlignmentSession();
+        private Vector3 originalPosition;
         private Quaternion originalRotation;
+        private AlignmentSession previousAlignment;
         private Camera alignmentCamera;
         private GameObject cornerCursor;
         private int cornersRemaining;
+        private TablePoint leftCorner, keyboardCorner;
+        private bool keyboardCursorActive;
+        private bool Locked => alignment.State == AlignmentState.Locked;
         public bool PickingCorners => cornersRemaining > 0;
+        public bool CanCheckSquare => !PickingCorners && alignment.State == AlignmentState.Preview;
+        public bool CanLockAlignment => CanCheckSquare && alignment.ScaleChecked;
+        public bool CanEditAlignment => !PickingCorners;
         public string CornerHint { get; private set; }
+        // The virtual table has no independent observation of the fabric.
+        public string AlignmentNotice => Locked ? "Alignment unverified • Re-align if the fabric shifts" : "";
 
         public void BeginCornerPick()
         {
             if (step != Calibrating) return;
+            alignment.ReAlign();
             cornersRemaining = 2;
-            CornerHint = (onDesktop ? "Click" : "Aim the dot and press A at") +
-                $" the near-left corner. Fabric width: {fabric.WidthCm:0.#} cm.";
+            keyboardCorner = ToTablePoint(FabricNearLeft());
+            keyboardCursorActive = true;
+            CornerHint = "Mark near-left. Arrows move the cursor, Enter marks. Shift moves 10 mm.";
             if (!cornerCursor)
             {
                 cornerCursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -90,8 +103,34 @@ namespace ChalkLess
                 cornerCursor.transform.localScale = Vector3.one * 0.012f;
                 cornerCursor.GetComponent<Renderer>().sharedMaterial = lineMaterial;
             }
-            cornerCursor.SetActive(false);
+            EventSystem.current?.SetSelectedGameObject(null);
         }
+
+        private Vector3 FabricNearLeft() => fabricObject.TransformPoint(new Vector3(-0.5f, 0.5f, -0.5f));
+
+        private TablePoint ToTablePoint(Vector3 world)
+        {
+            Vector3 local = Quaternion.Inverse(originalRotation) * (world - originalPosition);
+            return new TablePoint(Units.MetresToMm(local.x), Units.MetresToMm(local.z));
+        }
+
+        private Vector3 OnTable(TablePoint point)
+        {
+            Vector3 world = originalPosition + originalRotation * new Vector3(
+                (float)Units.MmToMetres(point.XMm), 0, (float)Units.MmToMetres(point.YMm));
+            world.y = FabricNearLeft().y;
+            return world;
+        }
+
+        private void ApplyAlignmentPose()
+        {
+            if (alignment.Pose is not FabricPose pose) return;
+            var table = patternGuides.parent;
+            Vector3 target = OnTable(pose.NearLeft);
+            table.rotation = originalRotation * Quaternion.Euler(0, -(float)pose.YawDeg, 0);
+            table.position += target - FabricNearLeft();
+        }
+
 
         private bool TryAimCorner(out Vector3 point)
         {
@@ -121,33 +160,44 @@ namespace ChalkLess
         public void MarkFabricCorner(Vector3 point)
         {
             if (!PickingCorners || step != Calibrating) return;
+            var picked = ToTablePoint(point);
+            double widthMm = Units.CmToMm(fabric.WidthCm);
             if (cornersRemaining == 2)
             {
-                leftCorner = point;
+                leftCorner = picked;
+                keyboardCorner = ToTablePoint(FabricNearLeft() + patternGuides.parent.right *
+                    (float)Units.MmToMetres(widthMm));
                 cornersRemaining = 1;
-                CornerHint = onDesktop ? "Click the near-right corner." : "Aim at the near-right corner and press A.";
+                CornerHint = "Mark near-right. Check that the fabric extends away from you.";
                 return;
             }
-            var edge = Vector3.ProjectOnPlane(point - leftCorner, Vector3.up);
-            double measuredCm = edge.magnitude * 100d;
-            const double widthToleranceCm = 0.5;
-            if (Math.Abs(measuredCm - fabric.WidthCm) > widthToleranceCm + 0.00001)
+
+            var result = alignment.SetCorners(leftCorner, picked, widthMm, Units.CmToMm(fabric.LengthCm), out double measuredMm);
+            if (result != CornerResult.Accepted)
             {
-                CornerHint = $"Edge {measuredCm:0.0} cm, fabric {fabric.WidthCm:0.#} cm. Retry the right corner, restart, or return to fabric settings.";
+                CornerHint = result == CornerResult.CoincidentPoints
+                    ? "Both picks are at the same corner. Mark the near-right corner."
+                    : $"Measured {measuredMm:0.#} mm, expected {widthMm:0.#} mm. Retry near-right.";
                 return;
             }
-            var table = patternGuides.parent;
-            table.rotation = Quaternion.LookRotation(Vector3.Cross(edge.normalized, Vector3.up), Vector3.up);
-            var nearLeft = fabricObject.TransformPoint(new Vector3(-0.5f, 0.5f, -0.5f));
-            table.position += leftCorner - nearLeft;
+
+            ApplyAlignmentPose();
+            StopCornerPick();
+            CornerHint = "Check the far edge, then verify the 10 cm square and Lock.";
+        }
+
+        private void StopCornerPick()
+        {
             cornersRemaining = 0;
-            cornerCursor.SetActive(false);
-            CornerHint = "Preview aligned. Check the 10 cm square and 20 cm ruler before confirming.";
+            if (cornerCursor) cornerCursor.SetActive(false);
         }
         private int afterCalibration;
         private int cancelCalibration;
         public void OpenCalibration()
-            => BeginCalibration(step, step);
+        {
+            if (step == Calibrating) return;
+            BeginCalibration(step, step);
+        }
 
         private void BeginCalibration(int next, int cancel)
         {
@@ -155,10 +205,10 @@ namespace ChalkLess
             cancelCalibration = cancel;
             originalPosition = patternGuides.parent.position;
             originalRotation = patternGuides.parent.rotation;
-            wasVerified = tableVerified;
-            cornersRemaining = 0;
-            CornerHint = "Set the tabletop height. Check the 10 cm square and 20 cm ruler with a tape.";
-            tableVerified = false;
+            previousAlignment = alignment;
+            alignment = new AlignmentSession();
+            StopCornerPick();
+            CornerHint = "Set table height, then Mark corners (C). Verify the 10 cm square before locking.";
             step = Calibrating;
             if (!calibrationRuler)
             {
@@ -181,7 +231,7 @@ namespace ChalkLess
                 outline.widthMultiplier = ruler.widthMultiplier;
                 outline.loop = true;
                 outline.positionCount = 4;
-                const float halfSide = 0.05f;
+                float halfSide = (float)Units.MmToMetres(50);
                 outline.SetPositions(new[] {
                     new Vector3(-halfSide, 0, -halfSide), new Vector3(halfSide, 0, -halfSide),
                     new Vector3(halfSide, 0, halfSide), new Vector3(-halfSide, 0, halfSide)
@@ -189,17 +239,50 @@ namespace ChalkLess
             }
             calibrationRuler.SetActive(true);
         }
-        public void MoveTable(float x, float y, float z) =>
-            patternGuides.parent.Translate(new Vector3(x,y,z) * 0.01f, Space.Self);
-        public void TurnTable(float degrees) => patternGuides.parent.Rotate(Vector3.up, degrees);
+        public void NudgeAlignment(double dxMm, double heightMm, double dyMm, double yawDeg)
+        {
+            if (step != Calibrating || PickingCorners) return;
+            var table = patternGuides.parent;
+            table.position += Vector3.up * (float)Units.MmToMetres(heightMm);
+            if (alignment.Nudge(dxMm, dyMm, yawDeg))
+            {
+                ApplyAlignmentPose();
+                CornerHint = "Check the 10 cm square again, then Lock.";
+            }
+            else if (alignment.State == AlignmentState.Editing)
+            {
+                table.Translate(new Vector3((float)Units.MmToMetres(dxMm), 0, (float)Units.MmToMetres(dyMm)));
+                table.Rotate(Vector3.up, -(float)yawDeg);
+            }
+        }
+
+        public void VerifyAlignmentSquare()
+        {
+            if (step != Calibrating || !CanCheckSquare) return;
+            alignment.ConfirmScaleCheck();
+            CornerHint = "Square checked. Lock to use this alignment.";
+        }
+
         public void FinishCalibration(bool verified)
         {
-            if (step != Calibrating || (verified && PickingCorners)) return;
-            if (!verified) patternGuides.parent.SetPositionAndRotation(originalPosition, originalRotation);
-            if (cornerCursor) cornerCursor.SetActive(false);
-            cornersRemaining = 0;
+            if (step != Calibrating) return;
+            if (verified && (!CanLockAlignment || !alignment.Lock())) return;
+            if (!verified)
+            {
+                patternGuides.parent.SetPositionAndRotation(originalPosition, originalRotation);
+                if (cancelCalibration >= 0)
+                {
+                    StopCornerPick();
+                    alignment.ReAlign();
+                    CornerHint = "Guidance paused. Mark both corners (C) to continue.";
+                    return;
+                }
+                alignment = previousAlignment;
+            }
+
+            previousAlignment = null;
+            StopCornerPick();
             calibrationRuler.SetActive(false);
-            tableVerified = verified || wasVerified;
             step = verified ? afterCalibration : cancelCalibration;
             if (verified && step >= 0) SaveGuide();
         }
@@ -223,7 +306,7 @@ namespace ChalkLess
 
         private void EnterCuttingStep(int next, int cancel)
         {
-            if (!onDesktop && !tableVerified && referenceStyle == null)
+            if (!onDesktop && !Locked && referenceStyle == null)
                 BeginCalibration(next, cancel);
             else
             {
@@ -350,6 +433,7 @@ namespace ChalkLess
             if (style == null || save.values?.Length != style.Defaults.Length) return;
             ChooseGarment(style);
             measurements = save.values;
+            alignment.ReAlign();
             fabric = new FabricSize(save.width, save.length);
             ApplyFabricObject();
             if (!BuildMeasuredPattern()) return;
@@ -359,7 +443,7 @@ namespace ChalkLess
             BuildLayoutGuides();
             fitReviewed = save.reviewed;
             step = save.step == ReviewPattern || !CanStartGuide ? ReviewPattern : Mathf.Clamp(save.step, 0, Steps.Length);
-            if (!onDesktop && !tableVerified && step >= 0 && step < Steps.Length)
+            if (!onDesktop && !Locked && step >= 0 && step < Steps.Length)
                 BeginCalibration(step, SelectGarment);
         }
 
@@ -634,6 +718,7 @@ namespace ChalkLess
             LayoutPlacement? fitted = draft == null ? LayoutPlacement.Identity
                 : PatternLayout.Fits(draft, placement, next) ? PatternLayout.Clamp(draft, placement, next) : PatternLayout.AutoFit(draft, next);
             if (fitted == null) return;
+            if (!next.WidthCm.Equals(fabric.WidthCm) || !next.LengthCm.Equals(fabric.LengthCm)) alignment.ReAlign();
             fabric = next;
             PlayerPrefs.SetFloat(FabricWidthKey, (float)fabric.WidthCm);
             PlayerPrefs.SetFloat(FabricLengthKey, (float)fabric.LengthCm);
@@ -647,7 +732,7 @@ namespace ChalkLess
         {
             if (fabricObject == null) return;
             var scale = fabricObject.localScale;
-            fabricObject.localScale = new Vector3((float)fabric.WidthCm * 0.01f, scale.y, (float)fabric.LengthCm * 0.01f);
+            fabricObject.localScale = new Vector3(CmToMetres(fabric.WidthCm), scale.y, CmToMetres(fabric.LengthCm));
         }
 
         // ---- Client profiles ----
@@ -688,11 +773,62 @@ namespace ChalkLess
             else StoreClient(clients.NextDefaultName());
         }
 
-        // Desktop shortcuts while the guide runs: Right/Space = next, Left/Backspace = back.
+        private static float CmToMetres(double cm) => (float)Units.MmToMetres(Units.CmToMm(cm));
+
+        private void HandleAlignmentKeyboard(Keyboard keyboard)
+        {
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                if (PickingCorners)
+                {
+                    StopCornerPick();
+                    CornerHint = "Corner pick cancelled. Press C to mark both corners.";
+                }
+                else FinishCalibration(false);
+                return;
+            }
+            if (keyboard.cKey.wasPressedThisFrame)
+            {
+                BeginCornerPick();
+                return;
+            }
+            if (!PickingCorners)
+            {
+                if (keyboard.vKey.wasPressedThisFrame) VerifyAlignmentSquare();
+                if (keyboard.lKey.wasPressedThisFrame) FinishCalibration(true);
+                return;
+            }
+            if (EventSystem.current?.currentSelectedGameObject) return;
+
+            int dx = (keyboard.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (keyboard.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+            int dy = (keyboard.upArrowKey.wasPressedThisFrame ? 1 : 0) - (keyboard.downArrowKey.wasPressedThisFrame ? 1 : 0);
+            if (dx != 0 || dy != 0)
+            {
+                keyboardCursorActive = true;
+                var size = keyboard.shiftKey.isPressed ? NudgeStep.Coarse : NudgeStep.Fine;
+                double move = FabricAlignment.TranslateStepMm(size);
+                keyboardCorner += new TablePoint(dx * move, dy * move);
+            }
+            if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+                MarkFabricCorner(OnTable(keyboardCorner));
+        }
+
+        // Guide shortcuts: Right/Space = next, Left/Backspace = back.
         private void HandleKeyboard()
         {
-            var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard == null || !IsGuideVisible) return;
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+            if (step == Calibrating)
+            {
+                HandleAlignmentKeyboard(keyboard);
+                return;
+            }
+            if (keyboard.rKey.wasPressedThisFrame && (IsGuideVisible || step == ReviewPattern || step == SelectGarment))
+            {
+                OpenCalibration();
+                return;
+            }
+            if (!IsGuideVisible) return;
             if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame) NextGuideStep();
             else if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame) PreviousGuideStep();
         }
@@ -708,12 +844,21 @@ namespace ChalkLess
         {
             if (PickingCorners)
             {
+                var mouse = Mouse.current;
+                bool click = onDesktop && mouse != null && mouse.leftButton.wasPressedThisFrame;
+                if (onDesktop && mouse != null && (click || mouse.delta.ReadValue().sqrMagnitude > 0))
+                    keyboardCursorActive = false;
                 bool aimed = TryAimCorner(out var point);
+                if (keyboardCursorActive)
+                {
+                    point = OnTable(keyboardCorner);
+                    aimed = true;
+                }
                 cornerCursor.SetActive(aimed);
                 if (aimed)
                 {
-                    cornerCursor.transform.position = point;
-                    if (onDesktop && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
+                    cornerCursor.transform.position = point + Vector3.up * 0.006f;
+                    if (click)
                         MarkFabricCorner(point);
                 }
             }
@@ -804,7 +949,7 @@ namespace ChalkLess
         }
 
         private Vector3 TablePoint((double X, double Y) point, float height, double width, double length) =>
-            new Vector3((float)(point.X - width / 2 + offsetXCm) * 0.01f, height, (float)(length / 2 - point.Y - offsetYCm) * 0.01f);
+            new Vector3(CmToMetres(point.X - width / 2 + offsetXCm), height, CmToMetres(length / 2 - point.Y - offsetYCm));
 
         private void ClearGuideObjects()
         {

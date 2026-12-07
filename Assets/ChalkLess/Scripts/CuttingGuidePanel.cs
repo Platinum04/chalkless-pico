@@ -17,7 +17,8 @@ namespace ChalkLess
         private const float Pad = ChalkLessTheme.Padding;
         private const float ButtonHeight = 64;
         private const float ButtonY = 194;
-        private const float Height = ButtonY + ButtonHeight + 8 + Pad;
+        private const float AlignmentY = ButtonY + ButtonHeight + 14;
+        private const float Height = AlignmentY + 38 + Pad;
 
         [SerializeField] private ChalkLessWorkspace workspace;
         [SerializeField] private CanvasGroup controls;
@@ -30,6 +31,8 @@ namespace ChalkLess
         private TextMeshProUGUI nextLabel;
         private TextMeshProUGUI pinchHint;
         private TextMeshProUGUI legend;
+        private TextMeshProUGUI alignmentNotice;
+        private Button realign;
         private Image backHold, nextHold;
         private Image[] progress;
         private int progressCount = -1;
@@ -69,6 +72,10 @@ namespace ChalkLess
             panel.pinchHint = SpatialUI.Text(rect, "Pinch and hold\nRight to advance\nLeft to go back", Pad,
                 buttonY, Width - 2 * Pad - 256, buttonHeight, ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary, FontStyles.Normal,
                 TextAlignmentOptions.MidlineLeft);
+            panel.alignmentNotice = SpatialUI.Text(rect, "", Pad, AlignmentY, textWidth - 135, 38,
+                ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
+            panel.realign = SpatialUI.Button(rect, "Re-align (R)", Width - Pad - 125, AlignmentY,
+                125, 38, ButtonKind.Secondary, workspace.OpenCalibration, fontSize: 16);
             group.gameObject.SetActive(true);
             return group.gameObject;
         }
@@ -99,6 +106,8 @@ namespace ChalkLess
             title.text = workspace.GuideStepName;
             instruction.text = workspace.GuideInstruction;
             legend.text = workspace.GuideLegend;
+            alignmentNotice.text = workspace.AlignmentNotice;
+            realign.gameObject.SetActive(!workspace.IsReferencePreview);
             next.interactable = workspace.CanAdvance;
             nextLabel.text = workspace.NextCaption;
             backHold.fillAmount = workspace.PinchBackProgress;
