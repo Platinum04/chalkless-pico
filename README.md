@@ -101,6 +101,15 @@ During a cut step, pinch gestures are paused so the scissor hand never triggers 
 - [Packages](Packages/manifest.json) — URP and declared XR dependencies.
 - [Development notes](PROGRESS.md) — implementation progress and remaining work.
 
+## Built with AI agents
+
+The owner decides; the agents propose, implement and verify.
+
+- **Claude Code** (Anthropic) and **OpenAI Codex**: planning, implementation, tests and emulator verification. Every commit an agent helped write carries a `Co-Authored-By` trailer.
+- **PICO CLI** with its agent skills and the PICO Unity MCP tools: setup, builds, install, launch, logs, screenshots and emulator control.
+- Shared rules for both agents are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). Each phase is logged in [docs/ai-log.md](docs/ai-log.md), and owner prompts in [docs/prompt-log.md](docs/prompt-log.md).
+- Drafting formulas and pattern data belong to the owner. Golden snapshot tests keep the agents from changing them.
+
 ## License
 
 ChalkLess Unity is licensed under the [MIT License](LICENSE). Copyright © 2026 Awodi Abdulmujeeb.
