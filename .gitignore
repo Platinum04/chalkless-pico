@@ -48,3 +48,7 @@
 /.pico/
 /.pico-setup-resources.*.tmp/
 # <<< pico-cli managed <<<
+
+# Local IDE files
+.vscode/
+*.slnx
