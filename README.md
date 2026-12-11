@@ -6,6 +6,10 @@ Transferring a pattern to fabric takes time. It also leaves room for mistakes: a
 
 This repository is the **PICO port** of ChalkLess, built for the PICO Space Program. It targets the PICO platform and the official PICO emulator. The port is in progress; see the status table below.
 
+| Fabric alignment, official PICO Emulator | Buba cutting guide, Unity Play Mode |
+| --- | --- |
+| ![Align the fabric panel in the PICO Emulator](docs/media/05-pico-emulator-fabric-realignment.png) | ![Neckline cutting step for the Buba](docs/media/04-unity-play-mode-buba-cutting-guide.png) |
+
 ### Background
 
 ChalkLess began as a Meta Quest app, developed before November 18, 2026. This repository carries that history forward and ports the app to PICO.
