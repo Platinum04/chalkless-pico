@@ -65,7 +65,7 @@ namespace ChalkLess
         private string GarmentName => referenceStyle?.name ?? garment.Name;
         private string[] Steps => referenceStyle != null ? referenceSteps : garment.Steps;
 
-        public enum SetupStage { None, Garments, Measurements, Review, Clients, Summary, Calibration }
+        public enum SetupStage { None, Garments, Measurements, Review, Clients, Summary, Calibration, GuideMenu }
         private const int Calibrating = -5;
         private GameObject calibrationRuler;
         private AlignmentSession alignment = new AlignmentSession();
@@ -288,7 +288,71 @@ namespace ChalkLess
         }
 
         // ---- Cutting guide ----
-        public bool IsGuideVisible => step >= 0;
+        public enum GuideCommand { Next, Back, Repeat, ToggleStitchLines, ToggleLabels, ReAlign, Menu, HideAll }
+
+        private bool showStitches = true, showLabels = true;
+        private bool guideMenu, hidden;
+        private int lastStepCommandFrame = -1;
+        private int lastGestureFrame = -1;
+        public bool GuidanceHidden => hidden;
+        public bool IsGuideVisible => step >= 0 && !guideMenu && !hidden;
+        public bool CanUseGuideGestures => IsGuideVisible && (referenceStyle != null || step < 2 || step >= Steps.Length ||
+            draft.CutSteps[step].Length == 0);
+
+        public void DispatchGuideGesture(GuideCommand command)
+        {
+            if (!CanUseGuideGestures || !Application.isFocused || lastGestureFrame == Time.frameCount) return;
+            lastGestureFrame = Time.frameCount;
+            DispatchGuideCommand(command);
+        }
+
+        public void DispatchGuideCommand(GuideCommand command)
+        {
+            if (step == Calibrating) return;
+            if (command == GuideCommand.HideAll && step >= 0)
+            {
+                hidden = !hidden;
+                visibleStep = int.MinValue;
+                if (hidden) EventSystem.current?.SetSelectedGameObject(null);
+                return;
+            }
+            if (hidden) return;
+            if (command == GuideCommand.Menu && step >= 0)
+            {
+                guideMenu = !guideMenu;
+                visibleStep = int.MinValue;
+                return;
+            }
+            if (guideMenu) return;
+            if (command == GuideCommand.ReAlign)
+            {
+                OpenCalibration();
+                return;
+            }
+            if (!IsGuideVisible) return;
+
+            switch (command)
+            {
+                case GuideCommand.Next:
+                case GuideCommand.Back:
+                    if (lastStepCommandFrame == Time.frameCount) return;
+                    lastStepCommandFrame = Time.frameCount;
+                    if (command == GuideCommand.Next) AdvanceGuide();
+                    else GoBackInGuide();
+                    break;
+                case GuideCommand.Repeat:
+                    visibleStep = int.MinValue;
+                    break;
+                case GuideCommand.ToggleStitchLines:
+                    showStitches = !showStitches;
+                    visibleStep = int.MinValue;
+                    break;
+                case GuideCommand.ToggleLabels:
+                    showLabels = !showLabels;
+                    visibleStep = int.MinValue;
+                    break;
+            }
+        }
         public bool CanAdvance => step >= 0 && step < Steps.Length;
         public string GuideTitle => !IsGuideVisible ? string.Empty :
             CanAdvance ? $"{GarmentName}  /  {step + 1} of {Steps.Length}  /  {Steps[step]}" : $"{GarmentName} guide complete";
@@ -332,12 +396,14 @@ namespace ChalkLess
             : draft.StitchSteps[step].Length == 0 ? "Solid line = cut"
             : "Solid line = cut   /   Dashed line = stitch";
 
-        public void NextGuideStep()
+        public void NextGuideStep() => DispatchGuideCommand(GuideCommand.Next);
+        private void AdvanceGuide()
         {
             if (CanAdvance) { step++; SaveGuide(); }
         }
 
-        public void PreviousGuideStep()
+        public void PreviousGuideStep() => DispatchGuideCommand(GuideCommand.Back);
+        private void GoBackInGuide()
         {
             if (!IsGuideVisible) return;
             if (step > 0) EnterCuttingStep(step - 1, step);
@@ -345,7 +411,7 @@ namespace ChalkLess
         }
 
         // ---- Setup (garment choice, measurements, review) ----
-        public SetupStage Stage => step == SelectGarment ? SetupStage.Garments : step == EnterMeasurements ? SetupStage.Measurements
+        public SetupStage Stage => hidden ? SetupStage.None : guideMenu ? SetupStage.GuideMenu : step == SelectGarment ? SetupStage.Garments : step == EnterMeasurements ? SetupStage.Measurements
             : step == Calibrating ? SetupStage.Calibration : step == ChooseClient ? SetupStage.Clients
             : step == Steps.Length && referenceStyle == null ? SetupStage.Summary
             : step == ReviewPattern ? SetupStage.Review : SetupStage.None;
@@ -535,6 +601,12 @@ namespace ChalkLess
             gameObject.AddComponent<CuttingGuideControllerInput>().Bind(this);
             pinch = gameObject.AddComponent<HandPinchInput>();
             pinch.Bind(this);
+            if (headset)
+            {
+                var handsFree = cuttingPanel.GetComponent<GuideHandsFree>();
+                var trackingSpace = rig.CameraFloorOffsetObject ? rig.CameraFloorOffsetObject.transform : rig.transform;
+                pinch.BindControls(handsFree, trackingSpace);
+            }
             Debug.Log($"ChalkLess workspace ready ({(headset ? "headset" : "desktop")}).", this);
         }
 
@@ -617,15 +689,19 @@ namespace ChalkLess
             for (int index = 0; index < patternGuides.childCount; index++)
             {
                 var group = patternGuides.GetChild(index);
-                group.gameObject.SetActive(referenceStyle != null || SeparateLays
+                group.gameObject.SetActive(!hidden && !guideMenu && (referenceStyle != null || SeparateLays
                     ? index == step || (SeparateLays && measured && step == ReviewPattern && index == 2) || (garment.FoldWithPlacket && measured && index == 0 && step == 3)
-                    : index == 1 ? step == 1 : step >= 0 || step == ReviewPattern);
+                    : index == 1 ? step == 1 : step >= 0 || step == ReviewPattern));
                 foreach (Transform path in group)
                 {
                     var line = path.GetComponent<LineRenderer>();
                     if (line == null)
                     {
-                        if (path.TryGetComponent<TMPro.TextMeshPro>(out var label)) label.color = Palette.Mark;
+                        if (path.TryGetComponent<TMPro.TextMeshPro>(out var label))
+                        {
+                            label.enabled = showLabels;
+                            label.color = Palette.Mark;
+                        }
                         continue;
                     }
                     if (path.name == MarkName)
@@ -635,7 +711,7 @@ namespace ChalkLess
                         continue;
                     }
                     bool stitch = path.name == "Stitch";
-                    line.enabled = !stitch || index == step;
+                    line.enabled = !stitch || (showStitches && index == step);
                     bool active = index == step;
                     line.startColor = line.endColor = active
                         ? (stitch ? Palette.Stitch : index == 1 ? Palette.Measure : Palette.Active)
@@ -823,14 +899,15 @@ namespace ChalkLess
                 HandleAlignmentKeyboard(keyboard);
                 return;
             }
-            if (keyboard.rKey.wasPressedThisFrame && (IsGuideVisible || step == ReviewPattern || step == SelectGarment))
-            {
-                OpenCalibration();
-                return;
-            }
-            if (!IsGuideVisible) return;
-            if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame) NextGuideStep();
+            if (keyboard.hKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.HideAll);
+            else if (keyboard.mKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.Menu);
+            else if (keyboard.rKey.wasPressedThisFrame && (IsGuideVisible || step == ReviewPattern || step == SelectGarment))
+                DispatchGuideCommand(GuideCommand.ReAlign);
+            else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame) NextGuideStep();
             else if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame) PreviousGuideStep();
+            else if (keyboard.tKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.ToggleStitchLines);
+            else if (keyboard.lKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.ToggleLabels);
+            else if (keyboard.pKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.Repeat);
         }
 
         private void StoreClient(string name)

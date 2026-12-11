@@ -141,18 +141,23 @@ namespace ChalkLess.Tests
                 Call("StartGuide");
                 ConfirmCalibrationIfRequested();
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Fold"));
+                yield return null;
                 Call("NextGuideStep");
+                yield return null;
                 Call("NextGuideStep");
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Neckline"));
                 Call("OpenCalibration");
+                yield return null;
                 Call("NextGuideStep");
                 Call("FinishCalibration", false);
                 Assert.That(Read<bool>("IsGuideVisible"), Is.False);
                 ConfirmCalibrationIfRequested();
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Neckline"));
                 Call("NudgeLayout", 5d, 0d);
+                yield return null;
                 Call("PreviousGuideStep");
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Measure"));
+                yield return null;
                 Call("NextGuideStep");
                 yield return null;
                 yield return OpenScene();
@@ -164,7 +169,11 @@ namespace ChalkLess.Tests
                 Assert.That(Call("MeasurementValue", chest), Is.EqualTo("102"));
                 Assert.That(Read<string>("GuideStepName"), Is.EqualTo("Neckline"));
                 Assert.That(Read<string>("FabricLabel"), Is.EqualTo("150 × 90 cm"));
-                for (int i = 0; i < 3; i++) Call("PreviousGuideStep");
+                for (int i = 0; i < 3; i++)
+                {
+                    yield return null;
+                    Call("PreviousGuideStep");
+                }
                 Assert.That(Read<string>("LayoutLabel"), Is.EqualTo(reviewed));
             }
             finally
