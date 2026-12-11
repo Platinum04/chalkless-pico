@@ -48,7 +48,10 @@ The table shows the full collection planned for Unity. The current Editor previe
 | --- | --- |
 | Drafting and construction | Buba is implemented in pure C# with sleeve matching, separate cut and stitch paths, joined allowances and fold clipping. The other 15 recipes are not yet implemented. |
 | Editor preview | A top-down stand-in shows the generated Buba lay at scale and lets you move through its seven steps. |
-| PICO port | In progress: PICO SDK setup, emulator build, and table placement and alignment that work in the emulator. |
+| PICO build | PICO OS 6 Unity SDK (`com.bytedance.pico.xr`) on OpenXR. The Android build installs, launches and renders in the official PICO Emulator 6.3. |
+| Placement and alignment | Virtual table fallback in the emulator, two-corner fabric alignment, mm nudge, Lock, one-tap Re-align and a 10 cm test square. Live drift detection is not yet implemented. |
+| Commands and input | One command system (Next, Back, Repeat, Toggle stitch lines, Toggle labels, Re-align, Menu, Hide all) shared by keyboard / foot pedal, hand pinch-and-hold, fingertip poke, a left-wrist menu and opt-in head dwell. Gestures pause during cut steps. A right-hand pinch advancing a step is verified in the emulator with webcam hand simulation; poke, wrist menu and dwell still need a tracked-input pass. |
+| AI assistant | Planned: voice/text measurement entry for the tailor to confirm, and step help from the current cutting plan, through a proxy (no API key in the APK). |
 | Tailor pilot | Fit, tracking, readability, comfort and fabric savings still need to be tested with real cloth and real cutting workflows. |
 
 The overlay supports the tailor’s judgement; it does not replace checking measurements, fit, grain or alignment before cutting.
