@@ -106,5 +106,80 @@ Codex: read `AGENTS.md` first. Its rules win over this brief.
 ### 25. Owner follow-up
 
 > `noe lest go , wahts next `
+
+### 26. Owner follow-up
+
+> continue
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · P3 keyboard slice
+
+### 27. Owner status request
+
+> are we good ?? so whats next
+
+### 28. Owner approval
+
+> lets go , push to github if neccesary
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · P3 hands-free slice
+
+### 29. Owner prompt
+
+> next
+
+### 30. Owner approval
+
+> `proceed `
+
+### 31. Webcam verification follow-up
+
+> `go on , `
+
+> i have open iton the emulatore , whats next ?idk where to switch anything again o , now proceed
+
+> okay , i have click on hand tracking , let me pinsh and see , i did for a few seconds but cant see well
+
+> okayyy , i can see teh hand gesture and pinch thingy
+
+> it derected and i pinched
+
+### 32. Pinch diagnostic follow-up
+
+> okay , so you mean you would trigger it again so i jst show my hands ?? i dont even know how to do o , really
+
+> alright then
+
+> did o=you see what i did ??
+
+> `done `
 | 26 | `how is it going , perfect to push to git ???` | Reviewed Codex P2 slice 2; recommended committing only its code and logs. |
 | 27 | `Yes, commit and push` | Committed P2 slice 2 (scripts, PlayMode test, logs) and pushed to origin/main. |
+
+### 33. Portfolio captures
+
+> Inspect my existing ChalkLess Unity project and prepare authentic screenshots for my professional portfolio.
+>
+>
+>
+> Do not redesign the application or modify its existing functionality.
+>
+> 1. Inspect the available scenes and implemented features.
+> 2. Run the application in Unity Play Mode.
+> 3. Capture 4–6 high-quality screenshots of its working functionality.
+> 4. Capture the main interface, garment pattern visualization and implemented spatial interactions.
+> 5. Hide unnecessary debug overlays where possible.
+> 6. Use 1920 × 1080 resolution or higher.
+> 7. Save the screenshots in a folder named PortfolioAssets.
+> 8. Provide a concise technical summary of the project, including its architecture, technologies, implemented features and current development status.
+>
+> Do not fabricate screenshots or simulate unimplemented features. Clearly distinguish Unity editor captures from actual headset captures.
+>
+>
+>
+> If possible, also record a short demonstration of the working application.
+
+> `lets go `
+
+### 34. Portfolio demo follow-up
+
+> okay so lets go on with this task , open unity and pico emulator and continue your task 

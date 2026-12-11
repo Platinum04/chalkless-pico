@@ -174,3 +174,49 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Did:** Wired the existing alignment session and unit conversions into the workspace. Added keyboard corner placement, measured-width retry, fine and coarse nudges, a 10 cm square check, Lock, and Re-align. A guide Re-align pauses at the current step. With no independent fabric observation, the guide shows “Alignment unverified.”
 - **Verified in Unity:** `unity test --mode EditMode` passed 183/183, including 17 golden drafting tests. `unity test --mode PlayMode` passed the Buba regression, including the 10 cm sides, Lock gating, nudge invalidation and return to the same step. `unity build --profile "Android™"` produced the release APK.
 - **Verified in PICO Emulator 6.3.0:** Used the PICO Unity build, emulator usage, device target and screenshot skills. Installed via `pico-cli app install --replace`, launched via `app launch`, and confirmed `Focused` and workspace readiness in `app logcat`. Key events addressed to the app’s Android display (`pico-cli shell … input keyboard -d 0`) opened alignment, captured both corners, rejected a 1,512 mm span for 1,500 mm fabric, and corrected it with the cursor. Lock required the square check. Plain captures and logs are in `build/outputs/p2-slice2-20261207/`.
+- **Guide check:** Ran the Buba keyboard flow to Measure (step 2 of 7). R paused guidance, Space during calibration left the guide step unchanged, and re-lock returned to Measure. Captures `14-guide-before-realign.png` through `16-guide-after-realign.png` show the transition. Host-window letters and untargeted key injection did not prove guest input delivery. Two default Buba profiles were saved while identifying keyboard focus on the emulator.
+- **Open:** Live drift detection needs an independent fabric observation. Physical alignment accuracy and simulated hand input remain untested. Next is P3 command routing, pending approval.
+- **Performance:** The advisory runner skipped collection because its bundled summary template was unavailable. No FPS result. Stopped the emulator after verification.
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · P3 keyboard slice
+
+- **Asked:** Start the shared command and keyboard slice. Push to GitHub if necessary.
+- **Did:** Routed guide navigation through one dispatcher with a same-frame guard. Mapped keyboard and keyboard-emulating pedals, added a pause menu and visibility commands, and suspended the existing pinch-and-hold recognizer during cut actions. The Buba regression now delivers distinct navigation actions on separate frames.
+- **Unity verification:** `unity test` passed all 183 EditMode tests and the Buba PlayMode regression. P3 artifacts are in `build/outputs/p3-keyboard/`.
+- **Emulator:** Used the Unity build, emulator usage and screenshot skills. `unity build --profile "Android™"` succeeded. Installed with `pico-cli app install --replace` and relaunched with `app launch` after an early black frame. Confirmed Focused and workspace readiness via `app logcat`. Display-targeted keyboard events exercised Re-align entry, Buba measurements and preview, pause, hide/restore, Back to Fold and all seven confirmations through Cutting complete. Space during pause and hidden states left the guide on Measure. Plain captures include `12-paused.png`, `13-restored.png`, `14-back.png` and `15-cutting-complete.png`.
+- **Open:** A physical pedal and hand suppression were not independently exercised. Pinch/poke command selection, wrist menu and head dwell are a separate slice. Recorded `origin/main` already matches the P2 commit. Kept P3 changes local.
+- **Performance:** The advisory runner skipped FPS collection because its bundled summary template was unavailable. Stopped the emulator after verification.
+
+### Webcam verification follow-up
+
+- Reopened the installed APK on the official PICO Emulator 6.3.0. `pico-cli app launch` acknowledged launch, but Unity did not report workspace readiness on this restart. The plain screenshot showed the PICO launcher with ChalkLess installed. A controller tap returned a host receipt and the launcher stayed visible. Left the emulator running for the owner’s webcam test.
+- The owner opened ChalkLess and enabled Hand Tracking. Codex switched the emulator to Eye-hand mode with `pico-cli emulator input mode eye_hand` and prepared Buba at Fold. After the owner’s first pinch trial, the guide was still at Fold in the emulator window. ADB was offline for the attempted plain capture. No hand-input action was verified.
+- The owner then reported seeing the gesture and pinch indicators. Hand Tracking Debug showed no hand captured at the time of inspection, and the follow-up plain capture `19-webcam-debug-step.png` showed Buba still on Fold. Continuous tracking during the pinch and an in-app step change remain unverified.
+- The owner confirmed a detected hand and pinch. Unity’s PICO hand provider logged 26 right-hand joints and later inactive-hand reports. The plain screenshot `20-detected-pinch-step.png` still showed Fold. The logs establish joint delivery to Unity but do not expose ChalkLess’s pinch distance or gesture gating.
+
+### Temporary pinch diagnostics
+
+- **Owner decided:** Proceed with the proposed diagnostic build and one manual right-hand pinch.
+- **Did:** Added a temporary, rate-limited trace for focus, gesture gating, right-hand tracking, fingertip distance and hold state. All 183 EditMode tests passed. Built and installed the Android diagnostic APK, launched it in the PICO Emulator and prepared Buba at Fold in Eye-hand mode. Unity logged that the guide permits gestures and that focus is active. The owner’s manual pinch is pending. Evidence is in `build/outputs/p3-pinch-trace/`.
+- **Result:** The trace fired a left-hand Back at Fold before the right-hand samples appeared. The guide returned to Review layout, where gesture navigation is disabled, so this trial did not evaluate right-hand Next on Fold. Saved `manual-pinch.log` and `03-after-manual-pinch.png`. The diagnostic build remains installed locally.
+- **Right-hand-only retry:** Reset the guide to Fold. The owner’s webcam pinch fired Next once at a measured 0.76 s hold and moved to Measure. No further command fired while the pinch stayed closed. Opening the hand cleared the latch. Saved `right-hand-only.log` and `04-after-right-hand-only.png`. Removed the temporary trace from source and left the emulator on Measure for the owner to see.
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · P3 hands-free slice
+
+- **Owner decided:** Approved adding pinch, poke, wrist menu and head dwell to the shared command system.
+- **Did:** Reused XR Hands and the current PICO XR rig, with the installed PICO OS 6.3 hand-joint documentation and the project’s Cloud Crystal design reference. Wired tracked fingertip poke, a tracked left-wrist menu and opt-in head dwell into the existing command dispatcher. Cancellation clears pending input, and a pinch must release after tracking loss or a cutting pause. The cutting panel uses keyboard/pedal navigation during cutting steps.
+- **Unity verification:** All 183 EditMode tests passed, including the golden drafting suite. The Buba PlayMode regression passed.
+- **Emulator:** `unity build --profile "Android™"` succeeded. Used the Unity build, emulator usage and screenshot skills. The installed APK reached Focused and logged workspace readiness after `pico-cli app install --replace` and `app launch`. Replayed Buba with display-targeted Android key events from sizing through Cutting complete. Screenshot `09-cut-fallback.png` shows Neckline with keyboard/pedal prompts and the dimmed panel controls. Screenshot `10-complete.png` shows completion. Artifacts are in `build/outputs/p3-hands-free/`.
+- **Open:** The emulator eye-hand tap only reported host dispatch. The Dwell control stayed off. Wrist pose, fingertip poke, live pinch, and head dwell still need a tracked-input pass. Kept the changes local.
+- **Performance:** The advisory runner skipped FPS collection because its bundled summary template was unavailable. Stopped the emulator after verification.
+
+## 2026-12-07 · OpenAI Codex (GPT-6) · Portfolio captures
+
+- **Owner decided:** Approved capturing the existing app for the portfolio without changing its functionality.
+- **Did:** Inspected the app scene and imported XR sample, ran ChalkLess in Unity Editor Play Mode, and captured four 1920 × 1080 frames using a temporary Editor-only helper. Removed the helper. Included two original 2160 × 2158 frames from the previous official PICO Emulator sessions for fabric re-alignment and the verified right-hand pinch outcome.
+- **Verified:** Opened all six PNGs, checked native dimensions, and documented capture provenance, architecture, and development status in `PortfolioAssets/TechnicalSummary.md`. An optional Unity recording did not finalize. No app implementation was edited for this task.
+
+## 2026-12-08 · OpenAI Codex (GPT-6) · Portfolio demo follow-up
+
+- **Asked:** Reopen Unity and PICO Emulator and continue the portfolio demo.
+- **Result:** Unity reported no valid Editor license. PICO Emulator 6.3.0 booted and launched the installed ChalkLess APK. The PICO capture command failed on a file lock. An ADB screenrecord fallback decoded at 2160 × 2158, but frames checked across the clip showed the SpatialSystemUI responsiveness dialog blocking input. The dialog persisted after a dismissal attempt, and the normal emulator stop command timed out. Kept the failed recording under `build/outputs/portfolio-demo` and left the six portfolio screenshots intact.
