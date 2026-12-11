@@ -64,6 +64,36 @@ The overlay supports the tailor’s judgement; it does not replace checking meas
 
 The stand-in uses a **180 × 90 cm** table and **150 × 80 cm** fabric. The default Buba draft is **105 × 70 cm** before seam allowances. For Android development, install **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK** for this Editor through Unity Hub.
 
+## Run in the PICO Emulator
+
+Requires Unity 6000.6.9f1 with Android Build Support, and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) with the official PICO Emulator 6.3.
+
+```powershell
+pico-cli emulator start
+unity build --profile "Android™"
+pico-cli app install --replace <path-to-apk>
+pico-cli app launch com.platinum04.chalkless
+```
+
+There are no real tables in the emulator, so ChalkLess places a virtual table and fabric in front of you. Hands come from the emulator's webcam hand simulation; a controller is optional.
+
+## Controls
+
+Every command has a keyboard key, so a USB foot pedal that sends keys works too.
+
+| Command | Keyboard / pedal | Hands |
+| --- | --- | --- |
+| Next step | Space or → | Pinch and hold, right hand |
+| Back | Backspace or ← | Pinch and hold, left hand |
+| Repeat step | P | — |
+| Toggle stitch lines | T | — |
+| Toggle labels | L | — |
+| Re-align fabric | R | Re-align button |
+| Menu (pause) | M | Left-wrist menu |
+| Hide all guidance | H | — |
+
+During a cut step, pinch gestures are paused so the scissor hand never triggers a command. Use the keyboard or pedal there.
+
 ## Project layout
 
 - [Core](Assets/ChalkLess/Core/) — drafting and construction maths in centimetres, independent of Unity and XR.
