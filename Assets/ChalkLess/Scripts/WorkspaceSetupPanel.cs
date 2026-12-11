@@ -141,6 +141,7 @@ namespace ChalkLess
                 case ChalkLessWorkspace.SetupStage.Clients: BuildClients(); break;
                 case ChalkLessWorkspace.SetupStage.Summary: BuildSummary(); break;
                 case ChalkLessWorkspace.SetupStage.Calibration: BuildCalibration(); break;
+                case ChalkLessWorkspace.SetupStage.GuideMenu: BuildGuideMenu(); break;
             }
         }
 
@@ -207,6 +208,15 @@ namespace ChalkLess
                 () => Change(page + 1)).interactable = page + 1 < pages;
         }
         // ---- Measurements ----
+
+        private void BuildGuideMenu()
+        {
+            Header("Cutting guide", "Paused");
+            SpatialUI.Text(content, "Space / Right: next   •   Backspace / Left: back\nP: repeat   •   T: stitch lines   •   L: labels\nR: re-align   •   H: hide or show guides   •   M: menu",
+                Pad, 94, Inner, 155, 20, ChalkLessTheme.TextPrimary);
+            SpatialUI.Button(content, "Resume (M)", Pad, FooterY, 180, 44, ButtonKind.Primary,
+                () => workspace.DispatchGuideCommand(ChalkLessWorkspace.GuideCommand.Menu));
+        }
 
         private void BuildCalibration()
         {

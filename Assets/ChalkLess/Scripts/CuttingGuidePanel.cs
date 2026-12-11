@@ -34,6 +34,7 @@ namespace ChalkLess
         private TextMeshProUGUI alignmentNotice;
         private Button realign;
         private Image backHold, nextHold;
+        private bool desktop;
         private Image[] progress;
         private int progressCount = -1;
 
@@ -45,6 +46,7 @@ namespace ChalkLess
             group.alpha = 0;
             var panel = rect.gameObject.AddComponent<CuttingGuidePanel>();
             panel.workspace = workspace;
+            panel.desktop = desktop;
             panel.controls = group;
             float textWidth = Width - 2 * Pad;
             panel.progressRoot = SpatialUI.Node(rect, "Progress", 0, 0, Width, Height);
@@ -76,6 +78,11 @@ namespace ChalkLess
                 ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
             panel.realign = SpatialUI.Button(rect, "Re-align (R)", Width - Pad - 125, AlignmentY,
                 125, 38, ButtonKind.Secondary, workspace.OpenCalibration, fontSize: 16);
+            if (!desktop)
+            {
+                var handsFree = group.gameObject.AddComponent<GuideHandsFree>();
+                handsFree.Configure(workspace, camera, rect, panel.back, panel.next);
+            }
             group.gameObject.SetActive(true);
             return group.gameObject;
         }
@@ -108,11 +115,14 @@ namespace ChalkLess
             legend.text = workspace.GuideLegend;
             alignmentNotice.text = workspace.AlignmentNotice;
             realign.gameObject.SetActive(!workspace.IsReferencePreview);
-            next.interactable = workspace.CanAdvance;
+            bool allowPanelNavigation = desktop || workspace.CanUseGuideGestures;
+            next.interactable = allowPanelNavigation && workspace.CanAdvance;
+            back.interactable = allowPanelNavigation;
             nextLabel.text = workspace.NextCaption;
             backHold.fillAmount = workspace.PinchBackProgress;
             nextHold.fillAmount = workspace.PinchNextProgress;
-            pinchHint.enabled = workspace.HandsTracked;
+            pinchHint.enabled = !desktop && (!allowPanelNavigation || workspace.HandsTracked);
+            pinchHint.text = allowPanelNavigation ? "Pinch and hold\nRight: next\nLeft: back" : "Keyboard / pedal\nSpace: next\nBackspace: back";
         }
     }
 }
