@@ -625,15 +625,28 @@ namespace ChalkLess
 #endif
         }
 
-        // Headset: show the real room behind the virtual table (Meta passthrough via AR Foundation).
+        // Headset: show the real room behind the virtual table through PICO video see-through (VST).
+        // The AR Session stays for AR Foundation features such as plane detection.
         private static void EnablePassthrough(Camera camera)
         {
+#if ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            ByteDance.PICO.XR.PXR_Manager.EnableVideoSeeThrough = true;
+#endif
             if (FindAnyObjectByType<UnityEngine.XR.ARFoundation.ARSession>() == null)
                 new GameObject("AR Session", typeof(UnityEngine.XR.ARFoundation.ARSession));
             if (camera.GetComponent<UnityEngine.XR.ARFoundation.ARCameraManager>() == null)
                 camera.gameObject.AddComponent<UnityEngine.XR.ARFoundation.ARCameraManager>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0, 0, 0, 0);
+        }
+
+        // PICO turns see-through off when the app is paused; restore it on resume (as PXR_Manager does).
+        private void OnApplicationPause(bool paused)
+        {
+#if ENABLE_PICO_XR_SDK && !UNITY_EDITOR
+            if (!paused && ByteDance.PICO.XR.PXR_Manager.EnableVideoSeeThrough)
+                ByteDance.PICO.XR.PXR_Plugin.Boundary.UPxr_SetSeeThroughBackground(true);
+#endif
         }
 
         // Until the table is anchored to a real one, stand it 70 cm in front of wherever the user is looking.
