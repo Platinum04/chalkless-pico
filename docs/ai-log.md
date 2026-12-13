@@ -235,3 +235,13 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Verified:** 183 EditMode tests passed. `unity build --profile "Android™"` succeeded. `pico-cli app install --replace` and `app launch` worked on PICO Emulator 6.3. Logcat showed `EnableVideoSeeThrough 1`, `xrSetSeethroughBackground ... =1` and workspace ready. The spatial capture `build/outputs/p3-tracked/01-vst-launch.png` shows the simulated room.
 - **Open:** That capture did not show the ChalkLess table or panels. App-layer visibility after this change still needs a check. The ChalkLess LinkedIn post was published with the owner's approval and counted on the portal.
 - **Follow-up:** A plain `pico-cli capture screenshot` (`build/outputs/p3-tracked/02-vst-plain.png`) shows the ChalkLess "Choose a garment" panel and the virtual table over the simulated room. The `--spatial` capture had shown only the passthrough layer. The PICO system menu overlay was open during the capture.
+
+## 2026-12-13 · Claude Code (Claude Opus 5.5) · Tracked-input session (partial)
+
+- **Setup:** PICO Emulator 6.3 in eye-hand mode (`pico-cli emulator input mode eye_hand`). Logcat showed `ActiveInputType is hand` for ChalkLess.
+- **Verified by the owner:** Opened Buba with a webcam fingertip poke on the garment panel and pressed alignment buttons by hand.
+- **Problems found:**
+  - Host-injected eye-hand taps and display-0 key events (`input keyboard -d 0`) did not reach ChalkLess. Keys went to the PICO system UI and opened the Notification Center and then Settings > Wi-Fi > Add Network; nothing was entered or saved. The agent closed Settings with `am force-stop com.picovr.settings` and relaunched ChalkLess. After that, ChalkLess had window focus but did not react to a key event. This contradicts the 2026-12-07 replay and needs investigation, because the keyboard/pedal fallback is a hard requirement.
+  - A late R key probably opened Re-align during the owner's hand run. After the owner's Lock, captures still showed "Align the fabric" with Square checked greyed out, so the Fold step was not reached in this session.
+- **Not tested:** Pinch Next/Back on Fold, wrist menu, head dwell.
+- **Next:** Diagnose keyboard delivery in the emulator. Then repeat the Fold tests with no injected input during the owner's run.
