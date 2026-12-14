@@ -227,3 +227,17 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > the hacker visual should go on IG or thread , build post should  go where >?and devlog ? , use chrome to post everything needed , add image where needed too
 
 > how about not use x at all , we should use just linkedin and thread
+
+> Yes, start retest
+
+> its not seeing my left hand o , lets re do it , and hope leader board have been updated ??
+
+> whats next
+
+> yes do both , but which ai assistant are we building , whats is it for >>??
+
+> but i dont have money for claude API , i can access cloudflare though and every other thing
+
+> Yes, start Worker
+
+> you can open anything in the pane , cloudflare and all too

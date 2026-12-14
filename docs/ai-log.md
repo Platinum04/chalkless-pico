@@ -278,3 +278,27 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Asked:** Post the build update and the devlog on LinkedIn and the hacker visual on Threads, then add them on the portal. The owner chose the channels and approved the texts; the owner made the hacker visual with their own photo and signed in to each site.
 - **Did:** Claude Code posted through Claude in Chrome: the LinkedIn build post with the emulator pinch screenshot, the LinkedIn devlog post linking [docs/devlog/2026-12-14-first-pinch-on-pico.md](devlog/2026-12-14-first-pinch-on-pico.md), and the Threads hacker visual. It then added all three on the portal's Share page.
 - **Result:** The build post was confirmed (+30), which reached the Captain badge (265 points). The hacker visual (+40) and the devlog (+40) are waiting for the team's check.
+
+## 2026-12-14 · P4 plan and assistant proxy · Claude Code (Claude Opus 5.5)
+
+- **Asked:** Remove the temporary command trace, write the P4 AI assistant plan, and explain what the assistant is for. The owner then said they have no paid Claude API access but can use Cloudflare, and asked to start the Worker.
+- **Did:**
+  - Reverted the uncommitted trace code. EditMode: 183/183 passed.
+  - Wrote [plans/P4-ai-assistant.md](plans/P4-ai-assistant.md). It covers two features: measurement entry for the tailor to confirm, and step help answered only from the cutting plan. No API key goes in the APK.
+  - Checked the hackathon Perks page. The Captain perk is Claude Pro, which has no API access, so the owner will ask the organisers about Claude API credits.
+  - Built the Cloudflare Worker proxy in `proxy/`, in TypeScript:
+    - Two routes: `/measurements` and `/step-help`.
+    - An app-token check, a 16 KB body cap and a rate-limit binding.
+    - Prompts are built server-side; the tailor's words are treated as data.
+    - Replies are checked: out-of-range values are flagged, never clamped.
+  - The model sits behind one provider interface. For now it is Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, which supports JSON mode) on the free daily allowance.
+  - Cloudflare facts came from the Cloudflare developer docs: the binding, JSON mode, pricing, the rate limit and secrets.
+- **Verified:**
+  - Vitest: 16/16 tests pass, using a fake provider.
+  - `tsc --noEmit` is clean.
+  - `wrangler deploy --dry-run` bundles the Worker (10.6 KiB) with the AI and rate-limit bindings.
+  - Not yet deployed. There have been no real model calls and no Unity client yet.
+- **Owner decided:**
+  - Keep the provider swappable.
+  - Use Workers AI as an interim exception to the Claude-API rule until Claude credits arrive.
+  - Deployment and the `APP_TOKEN` secret are under the owner's Cloudflare account.
