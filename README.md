@@ -104,10 +104,16 @@ To send keys to ChalkLess in the emulator, close any PICO system panel first and
 
 ## Project layout
 
-- [Core](Assets/ChalkLess/Core/) — drafting and construction maths in centimetres, independent of Unity and XR.
-- [View](Assets/ChalkLess/View/) — the Unity Editor stand-in.
-- [Packages](Packages/manifest.json) — URP and declared XR dependencies.
-- [Development notes](PROGRESS.md) — implementation progress and remaining work.
+| Path | What it holds |
+| --- | --- |
+| [Assets/ChalkLess/Core](Assets/ChalkLess/Core/) | Drafting, construction, layout and alignment maths, independent of Unity and XR |
+| [Assets/ChalkLess/Scripts](Assets/ChalkLess/Scripts/) | The workspace, cutting guide panel, command input (keyboard, pinch, controller) and the hands-free wrist menu, poke and dwell in `UI/GuideHandsFree.cs` |
+| [Assets/ChalkLess/View](Assets/ChalkLess/View/) | The Unity Editor stand-in |
+| [Assets/ChalkLess/Scenes](Assets/ChalkLess/Scenes/) | `ChalkLess.unity`, the scene built for PICO |
+| [Assets/ChalkLess/Tests](Assets/ChalkLess/Tests/) | EditMode tests, including the golden draft snapshots, and the Buba PlayMode regression |
+| [Packages/manifest.json](Packages/manifest.json) | URP, OpenXR, the PICO OS 6 Unity SDK, AR Foundation, XR Interaction Toolkit and XR Hands |
+| [docs](docs/) | The [AI log](docs/ai-log.md), [prompt log](docs/prompt-log.md), [devlog](docs/devlog/), phase plans and design notes |
+| [PROGRESS.md](PROGRESS.md) | Implementation progress and remaining work |
 
 ## Built with AI agents
 
