@@ -302,3 +302,16 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - Keep the provider swappable.
   - Use Workers AI as an interim exception to the Claude-API rule until Claude credits arrive.
   - Deployment and the `APP_TOKEN` secret are under the owner's Cloudflare account.
+
+### Assistant proxy deployed (same session)
+
+- **Did:** After the owner signed in to Cloudflare with `wrangler login`, Claude Code:
+  - Generated a random app token. It is stored only in the gitignored `proxy/.dev.vars` and as the Worker secret `APP_TOKEN`.
+  - Deployed `chalkless-assistant` with `wrangler deploy --secrets-file .dev.vars`.
+- **Verified live:**
+  - A request with no token returned 401.
+  - Measurement request: "neck forty, shoulder forty six, chest a hundred, top length seventy and a half, sleeve twenty five, hip one hundred and four" returned Neck 40, Shoulder 46, Chest 100, Top length 70.5, Sleeve length 25, Round sleeve null (not said) and Hip 104.
+  - Step help ("Which side goes inside?") answered from the plan: the right side.
+  - A question the plan doesn't cover got "The plan doesn't cover that. Check with your pattern notes."
+  - The Worker shows as live in the Cloudflare dashboard.
+- **Next:** the Unity client and UI. The proxy URL and token go in an uncommitted config asset.
