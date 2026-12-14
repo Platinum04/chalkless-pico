@@ -89,16 +89,21 @@ Every command has a keyboard key, so a USB foot pedal that sends keys works too.
 
 | Command | Keyboard / pedal | Hands |
 | --- | --- | --- |
-| Next step | Space or → | Pinch and hold, right hand |
-| Back | Backspace or ← | Pinch and hold, left hand |
-| Repeat step | P | — |
-| Toggle stitch lines | T | — |
-| Toggle labels | L | — |
-| Re-align fabric | R | Re-align button |
-| Menu (pause) | M | Left-wrist menu |
+| Next step | Space or → | Pinch and hold, right hand; or poke Next |
+| Back | Backspace or ← | Pinch and hold, left hand; or poke Back |
+| Repeat step | P | Wrist menu |
+| Toggle stitch lines | T | Wrist menu |
+| Toggle labels | L | Wrist menu |
+| Re-align fabric | R | Re-align button on the panel |
+| Menu (pause) | M | Wrist menu |
 | Hide all guidance | H | — |
 
-During a cut step, pinch gestures are paused so the scissor hand never triggers a command. Use the keyboard or pedal there.
+**Hands-free options:**
+- **Wrist menu:** turn your left palm up in front of you and a small menu appears above the wrist (Back, Repeat, Next, Stitches, Labels, Pause). Poke a button with your right index finger.
+- **Poke:** press Back or Next on the guide panel with a fingertip.
+- **Head dwell (opt-in):** switch on **Dwell** on the guide panel, then look at a button for 1.25 s.
+
+During a cut step, every hand gesture (pinch, poke, wrist menu and dwell) is paused so the scissor hand never triggers a command. Use the keyboard or pedal there. In the emulator only the right-hand pinch is verified so far; the other hand inputs still need a tracked-hand test.
 
 To send keys to ChalkLess in the emulator, close any PICO system panel first and check that ChalkLess has focus on display 0 (`adb shell dumpsys input` lists it under `FocusedWindows: displayId=0`). Then send one key at a time to that display, for example `adb shell input keyboard -d 0 keyevent KEYCODE_SPACE`. ChalkLess handles one command per frame, so leave about a second between keys.
 
