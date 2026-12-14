@@ -137,6 +137,20 @@ Emulator runs are recorded with logs and screenshots in [docs/ai-log.md](docs/ai
 | [docs](docs/) | The [AI log](docs/ai-log.md), [prompt log](docs/prompt-log.md), [devlog](docs/devlog/), phase plans and design notes |
 | [PROGRESS.md](PROGRESS.md) | Implementation progress and remaining work |
 
+## Roadmap
+
+| Phase | Scope | State |
+| --- | --- | --- |
+| P0 | Audit of the Quest app | Done |
+| P1 | PICO build running in the emulator | Done |
+| P2 | Placement and alignment | Done |
+| P3 | One command system with keyboard, pedal and hand input | Done; tracked-hand retest in progress |
+| P4 | AI assistant: measurement entry for the tailor to confirm, and step help from the cutting plan, through a proxy | Next |
+| P5 | Cloud Crystal panel styling, focus highlights, demo path | Planned |
+| P6 | Release APK, demo video and submission | Planned |
+
+Submissions close on 1 February 2027.
+
 ## Built with AI agents
 
 The owner decides; the agents propose, implement and verify.
