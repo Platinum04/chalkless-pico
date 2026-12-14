@@ -4,11 +4,13 @@
 
 Transferring a pattern to fabric takes time. It also leaves room for mistakes: a misplaced fold, a missed seam allowance, or a cut on the wrong line can cost a piece of cloth. ChalkLess aims to put the pattern at real size on the worktable and make the next action clear without taking the tailor’s eyes off the fabric.
 
-This repository is the **PICO port** of ChalkLess, built for the PICO Space Program. It targets the PICO platform and the official PICO emulator. The port is in progress; see the status table below.
+This repository is the **PICO port** of ChalkLess, built for the PICO Space Program "Build with AI" competition (Unity track). It targets PICO OS 6 and runs in the official PICO Emulator 6.3. The port is in progress; see [Where the Unity build stands](#where-the-unity-build-stands).
 
-| Fabric alignment, official PICO Emulator | Buba cutting guide, Unity Play Mode |
-| --- | --- |
-| ![Align the fabric panel in the PICO Emulator](docs/media/05-pico-emulator-fabric-realignment.png) | ![Neckline cutting step for the Buba](docs/media/04-unity-play-mode-buba-cutting-guide.png) |
+**Latest:** a webcam-tracked right-hand pinch advanced the cutting guide in the PICO Emulator. Read the [devlog](docs/devlog/2026-12-14-first-pinch-on-pico.md).
+
+| Fabric alignment, PICO Emulator | Guide after a hand pinch, PICO Emulator | Buba cutting guide, Unity Play Mode |
+| --- | --- | --- |
+| ![Align the fabric panel in the PICO Emulator](docs/media/05-pico-emulator-fabric-realignment.png) | ![Measure step after a right-hand pinch](docs/media/06-pico-emulator-guide-after-pinch.png) | ![Neckline cutting step for the Buba](docs/media/04-unity-play-mode-buba-cutting-guide.png) |
 
 ### Background
 
