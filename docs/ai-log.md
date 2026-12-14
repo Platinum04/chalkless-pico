@@ -272,3 +272,9 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 ### Leaderboard (same session)
 
 - The points leaderboard is on the PICO Space Program portal (app.picospaceprogram.com), not Devpost. The owner signed in with GitHub in the browser pane; the agent did not enter credentials or codes. Standing on 2026-12-14: Most points #16 (235, Pilot, 15 short of Captain), Most commits #5 (41).
+
+### Social posts for portal points (same session)
+
+- **Asked:** Post the build update and the devlog on LinkedIn and the hacker visual on Threads, then add them on the portal. The owner chose the channels and approved the texts; the owner made the hacker visual with their own photo and signed in to each site.
+- **Did:** Claude Code posted through Claude in Chrome: the LinkedIn build post with the emulator pinch screenshot, the LinkedIn devlog post linking [docs/devlog/2026-12-14-first-pinch-on-pico.md](devlog/2026-12-14-first-pinch-on-pico.md), and the Threads hacker visual. It then added all three on the portal's Share page.
+- **Result:** The build post was confirmed (+30), which reached the Captain badge (265 points). The hacker visual (+40) and the devlog (+40) are waiting for the team's check.
