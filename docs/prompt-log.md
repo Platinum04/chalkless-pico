@@ -219,3 +219,11 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > done, verified
 
 > have we commited today , lets cook and commit what we have done , and yeah , lets get more points
+
+> add like 10 commits or 20
+
+> make a post on linkedin and lets complete the hackavisual too  , and that devlog , lets do them asap ! , and yeah , lets do a task an dget another 10 - 15 solid commits asap , readme can be there too , a perfect one
+
+> the hacker visual should go on IG or thread , build post should  go where >?and devlog ? , use chrome to post everything needed , add image where needed too
+
+> how about not use x at all , we should use just linkedin and thread
