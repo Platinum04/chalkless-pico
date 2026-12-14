@@ -32,7 +32,15 @@ ChalkLess (PICO)  --HTTPS-->  owner's proxy (Cloudflare Worker)  --Anthropic SDK
 - Caps request size.
 - Requires a shared app token and applies a simple rate limit, so a leaked URL cannot run up a bill.
 
-### Model and API settings
+### Provider decision (owner, 2026-12-14)
+
+The owner has no paid Claude API access yet. So the proxy keeps the model provider swappable behind one small interface:
+- **Now:** Cloudflare **Workers AI** on the free daily allowance (10,000 Neurons a day, no card). It uses an open model that supports JSON mode, `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+- **When Claude API credits arrive** (the owner is asking the organisers): a Claude provider using the official `@anthropic-ai/sdk`, with the settings below. Only the provider file and one config value change. The app, the routes and the checks stay the same.
+
+Using Workers AI is an interim exception to CLAUDE.md's "Claude API" rule, approved by the owner. It is logged in docs/ai-log.md.
+
+### Model and API settings (Claude provider)
 
 - **Model:** `claude-opus-5-5` (the current default Claude model). This is the owner's choice; a cheaper model (Sonnet 5.5, Haiku 5.5) is possible but not the default.
 - **Measurement parsing:**
