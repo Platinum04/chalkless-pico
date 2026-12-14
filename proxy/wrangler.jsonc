@@ -1,0 +1,18 @@
+{
+  // ChalkLess assistant proxy. Deployed by the owner under the owner's Cloudflare account.
+  "name": "chalkless-assistant",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Workers AI. It has no local simulation: `wrangler dev` runs inference remotely.
+  "ai": { "binding": "AI", "remote": true },
+  // About 20 requests a minute per Cloudflare location; approximate by design.
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "4401", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": {
+    "PROVIDER": "workers-ai",
+    "WORKERS_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  },
+  // APP_TOKEN is set with `npx wrangler secret put APP_TOKEN`, never committed.
+  "secrets": { "required": ["APP_TOKEN"] }
+}
