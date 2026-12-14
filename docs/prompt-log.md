@@ -183,3 +183,39 @@ Codex: read `AGENTS.md` first. Its rules win over this brief.
 ### 34. Portfolio demo follow-up
 
 > okay so lets go on with this task , open unity and pico emulator and continue your task 
+
+### 35. What's next (2026-12-14, Claude Code)
+
+> whats next
+
+Result: Claude summarised P1–P3 status and proposed the emulator keyboard-delivery bug as the next task.
+
+> yes , and yeah , remember the leaderboard an d hwere we are aiming o , and yeah , open browser on the pane incae you need anything
+
+> Yes, reinstall
+
+> yes lets do the webcam test
+
+> done, check the logs
+
+> Yes, add and rebuild
+
+> is the build done?
+
+> lets do the test again , right hand left hand
+
+> turn on webcam hand trCKING FOR ME
+
+> done, check the logs
+
+> where are we on the leaderboard ??
+
+> sign in and lets check the leaderboard
+
+> yoo , the leaderboard is not on devpost o , you know where it is , check out previous chats , the one we  linked to discord
+
+> done, signed in
+
+> done, verified
+
+> have we commited today , lets cook and commit what we have done , and yeah , lets get more points
