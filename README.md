@@ -98,6 +98,8 @@ Every command has a keyboard key, so a USB foot pedal that sends keys works too.
 
 During a cut step, pinch gestures are paused so the scissor hand never triggers a command. Use the keyboard or pedal there.
 
+To send keys to ChalkLess in the emulator, close any PICO system panel first and check that ChalkLess has focus on display 0 (`adb shell dumpsys input` lists it under `FocusedWindows: displayId=0`). Then send one key at a time to that display, for example `adb shell input keyboard -d 0 keyevent KEYCODE_SPACE`. ChalkLess handles one command per frame, so leave about a second between keys.
+
 ## Project layout
 
 - [Core](Assets/ChalkLess/Core/) — drafting and construction maths in centimetres, independent of Unity and XR.

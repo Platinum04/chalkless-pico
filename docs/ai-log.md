@@ -245,3 +245,30 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - A late R key probably opened Re-align during the owner's hand run. After the owner's Lock, captures still showed "Align the fabric" with Square checked greyed out, so the Fold step was not reached in this session.
 - **Not tested:** Pinch Next/Back on Fold, wrist menu, head dwell.
 - **Next:** Diagnose keyboard delivery in the emulator. Then repeat the Fold tests with no injected input during the owner's run.
+
+## 2026-12-14 · Claude Code (Claude Opus 5.5) · Emulator keyboard delivery
+
+- **Asked:** Diagnose why keyboard events stopped reaching ChalkLess in the emulator (open item from 2026-12-13).
+- **Tooling:** `pico-cli` was missing from the machine, which also kept the PICO knowledge and Unity MCP servers from starting. The owner approved reinstalling it with `npm install -g @picoxr/pico-cli` (1.0.0). `pico-cli doctor` then passed apart from two warnings: performance dependencies, and an out-of-date managed `.gitignore` block (left unchanged).
+- **Found:** No app bug. The see-through change touched no input code. After a clean `pico-cli emulator start` and `app launch`, `dumpsys input` showed ChalkLess focused on display 0, and single `input keyboard -d 0` keys worked (R opened Re-align, C started corner pick, Enter marked each corner). The 2026-12-13 failure matches a PICO system panel holding focus. Two further problems were harness-side. The 2026-12-07 replay scripts have Windows line endings and stop at `set -e` on the device. The emulator ran at 10–17 FPS, so 0.3 s key bursts lost keys: ChalkLess takes one command per frame by design. A misplaced Enter also pressed W − on Review, and the width change correctly cleared the alignment lock.
+- **Verified in PICO Emulator 6.3:** With keys 1.2–1.5 s apart, ran Buba from garment choice through alignment, measurements, Review layout, re-lock, Fold (step 1 of 7) and seven Next presses to Cutting complete. Plain captures `01-launch.png` to `13-after-finish.png` are in `build/outputs/p3-keyboard-diag/`. No code or tests changed.
+- **Did:** Added the focus check and key spacing to the README controls section.
+- **Open:** Pinch Next/Back on Fold, wrist menu and head dwell with webcam hands (owner run, no injected input). There is no visible keyboard-focus highlight on primary (blue) buttons, which makes Tab navigation hard to follow; this is a P5 polish item. Low emulator FPS is not a device measurement.
+
+### Webcam hand test on Fold (same session)
+
+- **Setup:** Eye-hand mode (`pico-cli emulator input mode eye_hand`), guide brought back to Fold with Backspace, logcat cleared, no keys injected during the owner's run.
+- **Evidence:** The device log buffer wrapped. Only the last five minutes survived (14:01:30–14:06:47, saved as `build/outputs/p3-keyboard-diag/webcam-test.log`). In that window the PICO tracker reported both hands out of view, then inactive, and never visible. Frame rate averaged 5 FPS (1–11). The final capture `16-after-webcam.png` shows Fold, which is consistent with both "no gesture fired" and "Next then Back".
+- **Result:** Inconclusive. No hand command is verified by this run. Retry with a larger log buffer, the log streamed to a file, and the owner's notes per test.
+
+### Webcam hand retry with a command trace (same session)
+
+- **Did:** Added a temporary `ChalkLessTrace` log line (not committed) for hand-tracking changes, each hand gesture with its source file and line, and each Next/Back. EditMode 183/183 passed; built `ChalkLess-hand-trace.apk` with the Unity CLI and installed it with `pico-cli`. Logcat buffer raised to 16 MB and streamed to `build/outputs/p3-hand-trace/webcam-retry.log`.
+- **Webcam switch:** `pico-cli emulator` has no command for webcam hand tracking. With the owner's approval the agent used desktop control to click the camera icon at the far right of the emulator's bottom toolbar; the Hand Tracking Debug window then showed the right hand as Normal.
+- **Verified in PICO Emulator 6.3:** 18:52:30 ChalkLess saw a tracked hand; 18:52:40 a right-hand pinch arrived from `HandPinchInput:52` as Next and moved Fold to Measure. First confirmed hand command in the emulator.
+- **Not verified:** Left-hand pinch Back. The emulator lost both hands at 18:52:47 and reported them Inactive for the owner's whole left-hand attempt, so no gesture reached the app. Wrist menu, poke and dwell are still untested.
+- **Next:** Retry left hand once the debug window shows it as Normal, then the wrist menu and poke; remove the trace code afterwards.
+
+### Leaderboard (same session)
+
+- The points leaderboard is on the PICO Space Program portal (app.picospaceprogram.com), not Devpost. The owner signed in with GitHub in the browser pane; the agent did not enter credentials or codes. Standing on 2026-12-14: Most points #16 (235, Pilot, 15 short of Captain), Most commits #5 (41).
