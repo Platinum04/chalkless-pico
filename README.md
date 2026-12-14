@@ -83,6 +83,11 @@ pico-cli app launch com.platinum04.chalkless
 
 There are no real tables in the emulator, so ChalkLess places a virtual table and fabric in front of you. Hands come from the emulator's webcam hand simulation; a controller is optional.
 
+To use your hands in the emulator:
+1. Switch the emulator to eye-hand input: `pico-cli emulator input mode eye_hand`.
+2. Click the camera icon at the far right of the emulator's bottom toolbar to start webcam hand tracking.
+3. Open **Hand Tracking Debug** from the emulator's settings and wait until your hand shows as **Normal** before you pinch. Good light and a hand well inside the webcam frame help; the emulator can lose a hand mid-test.
+
 ## Controls
 
 Every command has a keyboard key, so a USB foot pedal that sends keys works too.
