@@ -112,6 +112,18 @@ During a cut step, every hand gesture (pinch, poke, wrist menu and dwell) is pau
 
 To send keys to ChalkLess in the emulator, close any PICO system panel first and check that ChalkLess has focus on display 0 (`adb shell dumpsys input` lists it under `FocusedWindows: displayId=0`). Then send one key at a time to that display, for example `adb shell input keyboard -d 0 keyevent KEYCODE_SPACE`. ChalkLess handles one command per frame, so leave about a second between keys.
 
+## Run the tests
+
+```powershell
+unity test --mode EditMode
+unity test --mode PlayMode
+```
+
+- **EditMode (183 tests):** drafting recipes, pattern marks, layout, fabric alignment and the garment catalogue. The 17 golden `DefaultDraftSnapshotTests` lock the owner's drafting formulas, so no change can silently alter a pattern.
+- **PlayMode:** a Buba session regression covering the 10 cm test square, Lock gating, nudge invalidation and returning to the same step.
+
+Emulator runs are recorded with logs and screenshots in [docs/ai-log.md](docs/ai-log.md).
+
 ## Project layout
 
 | Path | What it holds |
