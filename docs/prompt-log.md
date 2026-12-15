@@ -275,3 +275,7 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Yes, check them
 
 > commit and push the log
+
+> whats up on discord now
+
+> commit and push the log , and yeah , from the response we got from my question, what do you think we should do ?? , and yeah , responde to those that answer my question ,thank them , i think that should increase our rank sinc ethat counts as chatting on discord
