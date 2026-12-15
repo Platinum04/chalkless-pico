@@ -43,6 +43,43 @@ namespace ChalkLess.Tests
             Call("FinishCalibration", true);
         }
 
+        // Panel buttons (and arrows/Enter) mark corners with the cursor alone, so no keyboard or controller
+        // button is needed. The width check and the square check still guard the lock.
+        [UnityTest]
+        public IEnumerator CornersCanBeMarkedWithTheCursorAlone()
+        {
+            bool hadSave = PlayerPrefs.HasKey(Save);
+            string originalSave = PlayerPrefs.GetString(Save);
+            try
+            {
+                PlayerPrefs.DeleteKey(Save);
+                yield return OpenScene();
+                Call("OpenCalibration");
+                yield return null;
+                Call("BeginCornerPick");
+                Call("MarkCursorCorner");
+                Assert.That(Read<bool>("PickingCorners"), Is.True);
+                Call("MoveCornerCursor", 10d, 0d);
+                Call("MarkCursorCorner");
+                Assert.That(Read<bool>("PickingCorners"), Is.True, "a near-right 10 mm off must be rejected");
+                Assert.That(Read<string>("CornerHint"), Does.StartWith("Measured"));
+                Assert.That(Read<bool>("CanLockAlignment"), Is.False);
+                Call("MoveCornerCursor", -10d, 0d);
+                Call("MarkCursorCorner");
+                Assert.That(Read<bool>("PickingCorners"), Is.False);
+                Assert.That(Read<bool>("CanCheckSquare"), Is.True);
+                Assert.That(Read<bool>("CanLockAlignment"), Is.False, "Lock waits for the square check");
+                Call("VerifyAlignmentSquare");
+                Call("FinishCalibration", true);
+                Assert.That(Read<object>("Stage").ToString(), Is.Not.EqualTo("Calibration"));
+            }
+            finally
+            {
+                if (hadSave) PlayerPrefs.SetString(Save, originalSave); else PlayerPrefs.DeleteKey(Save);
+                PlayerPrefs.Save();
+            }
+        }
+
         [UnityTest]
         public IEnumerator BubaCutResumesWithReviewedLayoutAndMeasurements()
         {
