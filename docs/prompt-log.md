@@ -255,3 +255,7 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > post all three
 
 > show in editor , and yeah , is there any important information i am missing on the discord , so whats my position on the leaderboard now ? open another tab on the pane to see that
+
+> set a reminder for the office hour and the qustion i want to ask , ask a question in the pico-cli-and-emulator beforehand. too ,
+
+> commit and push the log , and yeah , whats up on leaderboard now
