@@ -15,7 +15,7 @@ namespace ChalkLess.UI
     public sealed class AssistantPanel : MonoBehaviour
     {
         private const float Width = 440;
-        private const float Height = 380;
+        private const float Height = 460;
         private const float Pad = ChalkLessTheme.Padding;
         private const float Inner = Width - 2 * Pad;
         private const float HeadsetScale = 0.84f;
@@ -90,6 +90,10 @@ namespace ChalkLess.UI
             result = SpatialUI.Text(rect, "", Pad, ResultY, Inner, FooterY - ResultY - 8, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary,
                 FontStyles.Normal, TextAlignmentOptions.TopLeft);
             result.richText = true;
+            // Garments with many measurements still fit: the text shrinks rather than spilling past the buttons.
+            result.enableAutoSizing = true;
+            result.fontSizeMax = ChalkLessTheme.Body;
+            result.fontSizeMin = ChalkLessTheme.Caption;
             status = SpatialUI.Text(rect, "", Pad, FooterY, Inner - 232, buttonHeight, ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
             discardButton = SpatialUI.Button(rect, "Discard", Width - Pad - 224, FooterY, 104, buttonHeight, ButtonKind.Ghost, Discard, fontSize: 16);
             fillButton = SpatialUI.Button(rect, "Fill form", Width - Pad - 112, FooterY, 112, buttonHeight, ButtonKind.Primary, FillForm, fontSize: 16);
