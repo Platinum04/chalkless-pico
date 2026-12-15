@@ -221,21 +221,30 @@ namespace ChalkLess
         private void BuildCalibration()
         {
             Header("Workspace", "Align the fabric");
-            SpatialUI.Text(content, "Mark near-left and near-right. Arrows move the cursor, Enter marks, Tab returns to controls.",
+            SpatialUI.Text(content, "Mark near-left, then near-right: move the cursor with Left, Right, Closer, Further (or arrows), then Mark corner (or Enter).",
                 Pad, 90, Inner, 62, 18, ChalkLessTheme.TextPrimary);
             var size = NudgeStep.Fine;
             double Move() => FabricAlignment.TranslateStepMm(size);
             double Turn() => FabricAlignment.RotateStepDeg(size);
+            // While corners are being marked, Left/Right/Closer/Further move the corner cursor instead of the table,
+            // so corners can be marked from the panel alone (no keyboard or controller button needed).
+            Action Shift(double dxMm, double heightMm, double dyMm, double yawDeg, bool movesCursor) => () =>
+            {
+                if (movesCursor && workspace.PickingCorners) workspace.MoveCornerCursor(dxMm * Move(), dyMm * Move());
+                else workspace.NudgeAlignment(dxMm * Move(), heightMm * Move(), dyMm * Move(), yawDeg * Turn());
+            };
             string[] captions = { "Left", "Right", "Lower", "Raise", "Closer", "Further", "Turn left", "Turn right" };
-            Action[] actions = { () => workspace.NudgeAlignment(-Move(), 0, 0, 0), () => workspace.NudgeAlignment(Move(), 0, 0, 0),
-                () => workspace.NudgeAlignment(0, -Move(), 0, 0), () => workspace.NudgeAlignment(0, Move(), 0, 0),
-                () => workspace.NudgeAlignment(0, 0, -Move(), 0), () => workspace.NudgeAlignment(0, 0, Move(), 0),
-                () => workspace.NudgeAlignment(0, 0, 0, Turn()), () => workspace.NudgeAlignment(0, 0, 0, -Turn()) };
+            Action[] actions = { Shift(-1, 0, 0, 0, true), Shift(1, 0, 0, 0, true),
+                Shift(0, -1, 0, 0, false), Shift(0, 1, 0, 0, false),
+                Shift(0, 0, -1, 0, true), Shift(0, 0, 1, 0, true),
+                Shift(0, 0, 0, 1, false), Shift(0, 0, 0, -1, false) };
+            bool[] movesCursor = { true, true, false, false, true, true, false, false };
             for (int i = 0; i < captions.Length; i++)
             {
                 var button = SpatialUI.Button(content, captions[i], Pad + i % 4 * 137, 158 + i / 4 * 54,
                     128, 46, ButtonKind.Secondary, actions[i]);
-                refreshers.Add(() => button.interactable = workspace.CanEditAlignment);
+                bool cursor = movesCursor[i];
+                refreshers.Add(() => button.interactable = workspace.CanEditAlignment || cursor && workspace.PickingCorners);
             }
 
             string SizeLabel() => $"{Move():0} mm / {Turn():0.#}°";
@@ -244,13 +253,19 @@ namespace ChalkLess
                 size = size == NudgeStep.Fine ? NudgeStep.Coarse : NudgeStep.Fine;
             });
             var sizeLabel = moveSize.GetComponentInChildren<TextMeshProUGUI>();
-            SpatialUI.Button(content, "Mark corners (C)", Pad + 160, 272, 185, 44, ButtonKind.Secondary, workspace.BeginCornerPick);
+            var markButton = SpatialUI.Button(content, "Mark corners (C)", Pad + 160, 272, 185, 44, ButtonKind.Secondary, () =>
+            {
+                if (workspace.PickingCorners) workspace.MarkCursorCorner();
+                else workspace.BeginCornerPick();
+            });
+            var markLabel = markButton.GetComponentInChildren<TextMeshProUGUI>();
             var hint = SpatialUI.Text(content, workspace.CornerHint, Pad, 326, Inner, 65, 18, ChalkLessTheme.TextPrimary);
             var verify = SpatialUI.Button(content, "Square checked (V)", Pad, FooterY, 210, 44, ButtonKind.Secondary, workspace.VerifyAlignmentSquare);
             var lockButton = SpatialUI.Button(content, "Lock (L)", Pad + 225, FooterY, 145, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
             refreshers.Add(() =>
             {
                 sizeLabel.text = SizeLabel();
+                markLabel.text = workspace.PickingCorners ? "Mark corner (Enter)" : "Mark corners (C)";
                 hint.text = workspace.CornerHint;
                 verify.interactable = workspace.CanCheckSquare;
                 lockButton.interactable = workspace.CanLockAlignment;
