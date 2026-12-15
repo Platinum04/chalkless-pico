@@ -338,3 +338,7 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - Owner-approved Discord posts: an update in #general, a speech-to-text question in unity-help and a Claude credits question in competition-help.
   - Leaderboard on 2026-12-15: points #12 (270), commits #5 (58), Discord #6 (4 messages).
 - **Next:** someone drives the emulator with webcam hands to show the headset path, then voice input once a public PICO speech API is confirmed.
+- **Office hours prep (2026-12-15):**
+  - At the owner's request, Claude Code posted the emulator input question in #pico-cli-and-emulator, tagged Emulator and PICO CLI, in the channel's template.
+  - The question: injected `pico-cli emulator input tap` taps don't reach Unity XRI UI; what's the recommended way to drive Unity UI in the emulator?
+  - Claude Code also set a one-time Windows reminder for 7:45 PM, before "Ask PICO Engineering: Emulator & OS 6" at 8:00 PM (UTC+1).
