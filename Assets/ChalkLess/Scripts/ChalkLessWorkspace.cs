@@ -154,6 +154,21 @@ namespace ChalkLess
             return true;
         }
 
+        /// <summary>Moves the corner cursor on the table (Further = away from the tailor). Arrow keys and panel buttons.</summary>
+        public void MoveCornerCursor(double dxMm, double dyMm)
+        {
+            if (!PickingCorners || step != Calibrating) return;
+            keyboardCursorActive = true;
+            keyboardCorner += new TablePoint(dxMm, dyMm);
+        }
+
+        /// <summary>Marks the corner under the cursor. Enter key and the panel's Mark corner button.</summary>
+        public void MarkCursorCorner()
+        {
+            if (!PickingCorners || step != Calibrating) return;
+            MarkFabricCorner(OnTable(keyboardCorner));
+        }
+
         public void ConfirmAimedCorner()
         {
             if (PickingCorners && TryAimCorner(out var point)) MarkFabricCorner(point);
@@ -906,13 +921,12 @@ namespace ChalkLess
             int dy = (keyboard.upArrowKey.wasPressedThisFrame ? 1 : 0) - (keyboard.downArrowKey.wasPressedThisFrame ? 1 : 0);
             if (dx != 0 || dy != 0)
             {
-                keyboardCursorActive = true;
                 var size = keyboard.shiftKey.isPressed ? NudgeStep.Coarse : NudgeStep.Fine;
                 double move = FabricAlignment.TranslateStepMm(size);
-                keyboardCorner += new TablePoint(dx * move, dy * move);
+                MoveCornerCursor(dx * move, dy * move);
             }
             if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-                MarkFabricCorner(OnTable(keyboardCorner));
+                MarkCursorCorner();
         }
 
         /// <summary>True while a text field has focus, so typing never fires guide shortcuts.</summary>
