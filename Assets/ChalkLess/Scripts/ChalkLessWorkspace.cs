@@ -1,11 +1,13 @@
 using System;
 using System.Linq;
 using ChalkLess.Core;
+using ChalkLess.Core.Assistant;
 using ChalkLess.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using TMPro;
 
 namespace ChalkLess
 {
@@ -430,6 +432,16 @@ namespace ChalkLess
         public string MeasurementName(int index) => garment.Measurements[index];
         public string MeasurementValue(int index) => measurements[index];
         public string MeasurementError => measurementError;
+        public int MeasurementMinimum(int index) => garment.Minimums[index];
+        public int MeasurementMaximum(int index) => garment.Maximums[index];
+
+        // ---- Assistant (suggests only; the tailor fills, checks and decides) ----
+        public bool AssistantMeasuring => Stage == SetupStage.Measurements && referenceStyle == null && garment != null;
+        public bool AssistantHelping => IsGuideVisible && CanAdvance && referenceStyle == null && Stage != SetupStage.Summary;
+        /// <summary>The current cutting plan as text: the only facts step help may answer from.</summary>
+        public string AssistantPlan => !AssistantHelping ? string.Empty : AssistantMessages.PlanText(GarmentName, step + 1,
+            Steps.Length, Steps[step], GuideInstruction, GuideLegend, LayNote, garment.Pieces, garment.SewingOrder,
+            garment.Measurements, measurements);
         public int InvalidMeasurementIndex { get; private set; } = -1;
         public void SetMeasurement(int index, string value)
         {
@@ -598,6 +610,7 @@ namespace ChalkLess
             if (onDesktop) desktopSidebar = SpatialUI.CreateDesktopSidebar(panelAnchor);
             cuttingPanel = CuttingGuidePanel.Create(this, panelAnchor, panelCamera, onDesktop);
             setupPanel = WorkspaceSetupPanel.Create(this, panelAnchor, panelCamera, onDesktop);
+            AssistantPanel.Create(this, panelAnchor, panelCamera, onDesktop);
             gameObject.AddComponent<CuttingGuideControllerInput>().Bind(this);
             pinch = gameObject.AddComponent<HandPinchInput>();
             pinch.Bind(this);
@@ -902,6 +915,13 @@ namespace ChalkLess
                 MarkFabricCorner(OnTable(keyboardCorner));
         }
 
+        /// <summary>True while a text field has focus, so typing never fires guide shortcuts.</summary>
+        private static bool TypingInField()
+        {
+            var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+            return selected && selected.TryGetComponent<TMP_InputField>(out var field) && field.isFocused;
+        }
+
         // Guide shortcuts: Right/Space = next, Left/Backspace = back.
         private void HandleKeyboard()
         {
@@ -912,6 +932,7 @@ namespace ChalkLess
                 HandleAlignmentKeyboard(keyboard);
                 return;
             }
+            if (TypingInField()) return;
             if (keyboard.hKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.HideAll);
             else if (keyboard.mKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.Menu);
             else if (keyboard.rKey.wasPressedThisFrame && (IsGuideVisible || step == ReviewPattern || step == SelectGarment))
