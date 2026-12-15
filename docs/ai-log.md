@@ -347,3 +347,7 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - The post has both Editor screenshots and the #PICOSpaceProgram topic tag (Threads allows one tag): https://www.threads.com/@awodi_04/post/Dg9VyIZDZ2D
   - It says "type", not "say", because voice isn't built, and it doesn't claim Claude answers, because the live model is Workers AI.
   - The link was added on the portal's Share page as a ChalkLess build post. It is being checked by the team (+30 once counted).
+- **Social numbers (2026-12-15):**
+  - At the owner's request, Claude Code read the likes and comments on the owner's 5 counted posts in the browser pane and typed them on the portal's Share page.
+  - Threads Dec 15 (assistant) 2+1, Threads Dec 14 1+1, LinkedIn Dec 14 (pinch) 2+0, LinkedIn Dec 13 1+0, LinkedIn Dec 14 (devlog) 0+0. LinkedIn comment counts weren't shown, so they were entered as 0. The team checks the numbers before prizes.
+  - Leaderboard: Most Viral #3 (3), points #6 (385), commits #7 (66), Discord #4 tied (5 messages).

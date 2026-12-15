@@ -267,3 +267,11 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Yes, add it
 
 > commit and push the log
+
+> show me the leaderboard now
+
+> add the Threads likes on the Share page
+
+> Yes, check them
+
+> commit and push the log
