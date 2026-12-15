@@ -287,3 +287,15 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > yes write the plan
 
 > yes go ahead with the plan
+
+> okay let me know when the walk is done
+
+> should we commit now or wait till tommorow ? will it reflect on the dashboard , or we just continue with other task
+
+> thats like 4 - 5 commits yeah , nice , go ahead
+
+> show me the leaderboard now
+
+> i think there is a comment on one of the linkedin post i made , and some impression too
+
+> Update only
