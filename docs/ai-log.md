@@ -342,3 +342,8 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - At the owner's request, Claude Code posted the emulator input question in #pico-cli-and-emulator, tagged Emulator and PICO CLI, in the channel's template.
   - The question: injected `pico-cli emulator input tap` taps don't reach Unity XRI UI; what's the recommended way to drive Unity UI in the emulator?
   - Claude Code also set a one-time Windows reminder for 7:45 PM, before "Ask PICO Engineering: Emulator & OS 6" at 8:00 PM (UTC+1).
+- **Social post (2026-12-15):**
+  - With the owner's go-ahead, Claude Code posted the assistant demo on the owner's Threads, using Claude in Chrome.
+  - The post has both Editor screenshots and the #PICOSpaceProgram topic tag (Threads allows one tag): https://www.threads.com/@awodi_04/post/Dg9VyIZDZ2D
+  - It says "type", not "say", because voice isn't built, and it doesn't claim Claude answers, because the live model is Workers AI.
+  - The link was added on the portal's Share page as a ChalkLess build post. It is being checked by the team (+30 once counted).
