@@ -52,3 +52,7 @@
 # Local IDE files
 .vscode/
 *.slnx
+
+# Assistant proxy address and app token (local only)
+/Assets/ChalkLess/Resources/ChalkLessAssistant.json
+/Assets/ChalkLess/Resources/ChalkLessAssistant.json.meta
