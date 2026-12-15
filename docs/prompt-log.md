@@ -259,3 +259,11 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > set a reminder for the office hour and the qustion i want to ask , ask a question in the pico-cli-and-emulator beforehand. too ,
 
 > commit and push the log , and yeah , whats up on leaderboard now
+
+> draft the social post with the screenshots for thread , it counts yeah ?
+
+> now make the post , you can use my chrome
+
+> Yes, add it
+
+> commit and push the log
