@@ -315,3 +315,26 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - A question the plan doesn't cover got "The plan doesn't cover that. Check with your pattern notes."
   - The Worker shows as live in the Cloudflare dashboard.
 - **Next:** the Unity client and UI. The proxy URL and token go in an uncommitted config asset.
+
+### Assistant in Unity, and the first live demo (2026-12-14 to 2026-12-15, Claude Code, Claude Opus 5.5)
+
+- **Did:**
+  - `ChalkLess.Core.Assistant` builds the requests and checks the replies. It needs no JSON package.
+  - `AssistantClient` reads the URL and token from a gitignored Resources file.
+  - `AssistantPanel` sits beside the setup panel. On the measurement form it reads the tailor's words into suggested values; during the guide it answers questions about the current step.
+  - The Android Internet permission was turned on, with the owner's approval.
+  - Commits dd4566b, 7e58479, d6f3507 and fb2c893 were pushed.
+- **Verified:**
+  - EditMode tests: 191/191 pass, including 8 new ones for the assistant messages.
+  - The APK builds; the installed app has `android.permission.INTERNET`.
+- **Emulator:** the new APK installs and launches (`ChalkLess workspace ready (headset)`). Injected `pico-cli emulator input tap` (eye-hand and controller), mouse and keyboard input did not reach the app's panels. So the assistant has **not** been seen working inside the emulator.
+- **Editor demo (desktop mode, real calls to the live Worker):**
+  - Garment choice and text entry were driven through Unity MCP, because Game-view clicks did not register.
+  - The measurements request returned all 7 values; Fill form put whole-cm values into the form; the tailor still presses Preview.
+  - "72.5" was not filled. The panel asked for a whole-cm value instead.
+  - At the guide's Neckline step, "Do I cut the front and back neck together?" was answered from the plan: "No, cut the front and back necklines separately."
+- **Fixed:** the panel only had room for 5 of 7 suggestion lines. It is now 460 tall, and the result text shrinks to fit longer garments. The headset placement of the taller panel is untested.
+- **Community:**
+  - Owner-approved Discord posts: an update in #general, a speech-to-text question in unity-help and a Claude credits question in competition-help.
+  - Leaderboard on 2026-12-15: points #12 (270), commits #5 (58), Discord #6 (4 messages).
+- **Next:** someone drives the emulator with webcam hands to show the headset path, then voice input once a public PICO speech API is confirmed.
