@@ -351,3 +351,8 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - At the owner's request, Claude Code read the likes and comments on the owner's 5 counted posts in the browser pane and typed them on the portal's Share page.
   - Threads Dec 15 (assistant) 2+1, Threads Dec 14 1+1, LinkedIn Dec 14 (pinch) 2+0, LinkedIn Dec 13 1+0, LinkedIn Dec 14 (devlog) 0+0. LinkedIn comment counts weren't shown, so they were entered as 0. The team checks the numbers before prizes.
   - Leaderboard: Most Viral #3 (3), points #6 (385), commits #7 (66), Discord #4 tied (5 messages).
+- **Discord replies (2026-12-15):**
+  - Emulator question: ducvuathuduc suggested a split test (does a tap work on the emulator's home screen?), XRI UI checks (XR UI Input Module, event camera, UI raycast layer) and a dev-only test hook into the app's commands. Olly McBride sees the same on SDK 6.2.8 Stage 3D panels and treats it as an emulator input limit.
+  - Credits question: no Claude API credits; Captain can pick 1 month of Claude Pro (up to $30) as a perk. Speech question: cvt suggested on-device whisper.unity or Unity Inference Engine + Whisper Tiny (a new package, would need the owner's approval).
+  - At the owner's request, Claude Code posted four short thank-you messages in those threads (Discord app, computer use).
+  - Suggested next step: run the split test, check the XRI UI setup, then a dev-build-only command hook so the emulator demo can be driven; confirm at tonight's office hours.
