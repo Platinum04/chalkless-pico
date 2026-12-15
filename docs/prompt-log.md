@@ -241,3 +241,17 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Yes, start Worker
 
 > you can open anything in the pane , cloudflare and all too
+
+> done, signed in
+
+> make sure you do your stuff in the pane , open as many tab as you want
+
+> Yes, go ahead
+
+> ok, show me it working in the emulator , and yeah , are you pushing to github ? make it like 20 commits , and show me the leadboard
+
+> okay , so lets drop ouple of message on discord too , and commit the ones you have done
+
+> post all three
+
+> show in editor , and yeah , is there any important information i am missing on the discord , so whats my position on the leaderboard now ? open another tab on the pane to see that
