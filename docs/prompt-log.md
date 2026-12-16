@@ -299,3 +299,33 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > i think there is a comment on one of the linkedin post i made , and some impression too
 
 > Update only
+
+> Yes, push it
+
+> whats up on discord now
+
+> when is the office hour ??
+
+> time for office hour ? lets join
+
+> i cant here anything yet though , and yeah , would this office hour count on my leaderboard
+
+> Yes, post it
+
+> asked question , so he asked me to post it in the chanel , and does that d=count on the leaderbaord , and how about the point for the office hour
+
+> i have made the post already , just check my ranking
+
+> i think i had some comments and likes on my linkedin post
+
+> Yes, update it
+
+> so do we have anything to commit ?? , and yeah , whats next on the line ??  is chalkless perfect , or we still have alot to implement? , the goal is to build a solid project that can win this competetion as everyone are building games and all , so yeah lets cook
+
+> now lets get chalkless on devpot , , we have to finish and perfect the work before we build out the APK and the video , what do you think ? , and yeah , we should get a perfect readme too , see , remember all contents must sound hman , not some resonse to prompt o , no em dash and all , and yeah , what will win us points too , , for the mearsurement of agbada , danshiki or any other style , use a standard mearsurment you can find and  perfect it okay , we can run in like 5 style in the demo video , , now write the plan lets cook
+
+> yes , i approve this plan , and yeah , open another tab for devpost , lets see what we have so far
+
+> you can fill all the necceessary details , my teammate Abdulmalik stays in Canada , , i am in nigeria
+
+> Commit the working tree changes with a sensible message.

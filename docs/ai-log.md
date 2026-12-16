@@ -370,3 +370,12 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - Claude Code read the owner's LinkedIn activity in the browser pane. The pinch post had 6 reactions, 1 comment (from XR Bootcamp, inviting to VibePorters Live), 3 reposts and 118 impressions; the devlog had 0 (50 impressions) and the Dec 13 post 1 (74 impressions).
   - At the owner's request ("Update only"), the pinch post was updated on the portal's Share page to 6 likes + 1 comment. No reply was posted.
   - Leaderboard: Most Viral #3 (7), Discord #2 (9 messages), points #6 (385), commits #7 (68; the 5 commits pushed this afternoon were not counted yet).
+- **Office hours and leaderboard (2026-12-15, night):**
+  - Claude Code (Opus 5.5) joined the Office Hours voice channel for the owner with the mic muted first (Discord app, computer use), then posted the owner-approved question on injecting controller buttons and keys in the channel chat. The owner made the follow-up forum post themselves.
+  - The pinch post grew to 10 reactions, 2 comments, 277 impressions. At the owner's request it was updated on the portal Share page to 10 + 2. Leaderboard: Most Viral #2 (12), Discord #1 (12 messages), points #6 (385), commits #7 (68).
+- **P5 plan and Devpost draft (2026-12-16):**
+  - Asked: what's left, a plan to win, five demo styles with standard measurements, a human-sounding README and the Devpost entry. Owner approved `docs/plans/P5-finish-and-submit.md`.
+  - Found: all 16 styles already have recipes and golden snapshots (the README is stale); Agbada and Dashiki share a rough tunic draft; the drift monitor exists but reads "Unverified" in the emulator; the old Devpost text claimed Claude in the app and a working drift warning.
+  - Web search found no published standard chart for agbada or dashiki. The plan builds them from standard body tables and traditional cuts, with every value flagged `needsTailorReview` and owner approval before any snapshot changes.
+  - Devpost (browser pane, owner signed in): the draft created by teammate Abdulmaliq Jinad (representative, Canada) now has a rewritten story with a Team section, corrected tags, the repo link, Unity track, four award categories, testing instructions, AI tools, and what was ported. Saved as a draft, 3/5 steps; not submitted. The representative must press Submit.
+  - Noted: GitHub shows the license as "Other" because of an extra Snap Inc. note in `LICENSE`; to fix with the README work.
