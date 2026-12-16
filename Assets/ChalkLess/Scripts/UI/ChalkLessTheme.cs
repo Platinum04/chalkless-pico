@@ -17,6 +17,8 @@ namespace ChalkLess.UI
         public static readonly Color SurfaceRaised = Hex(0x303C4B);
         public static readonly Color SurfaceRaisedHover = Hex(0x405167);
         public static readonly Color SurfaceSunken = Hex(0x141B24);
+        /// <summary>Fill for any disabled button, whatever its kind, so a disabled primary never reads as blue.</summary>
+        public static readonly Color SurfaceDisabled = Hex(0x232C37);
         public static readonly Color Primary = Hex(0x0064E0);
         public static readonly Color PrimaryHover = Hex(0x1A7CF5);
         public static readonly Color PrimaryPressed = Hex(0x0050B4);
