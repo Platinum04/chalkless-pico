@@ -85,8 +85,9 @@ namespace ChalkLess
         public bool CanLockAlignment => CanCheckSquare && alignment.ScaleChecked;
         public bool CanEditAlignment => !PickingCorners;
         public string CornerHint { get; private set; }
-        // The virtual table has no independent observation of the fabric.
-        public string AlignmentNotice => Locked ? "Alignment unverified • Re-align if the fabric shifts" : "";
+        // Lock needs the corners and the 10 cm square, so say what was checked. Nothing watches the fabric after Lock
+        // yet (no tracked observation on the virtual table), so the tailor is told to re-align if it moves.
+        public string AlignmentNotice => Locked ? "Locked • corners and 10 cm square checked. Re-align (R) if the fabric moves." : "";
 
         public void BeginCornerPick()
         {
@@ -95,7 +96,7 @@ namespace ChalkLess
             cornersRemaining = 2;
             keyboardCorner = ToTablePoint(FabricNearLeft());
             keyboardCursorActive = true;
-            CornerHint = "Mark near-left. Arrows move the cursor, Enter marks. Shift moves 10 mm.";
+            CornerHint = "Move the marker to the near-left corner with Left, Right, Closer and Further, then press Mark corner. Keyboard: arrows, Enter.";
             if (!cornerCursor)
             {
                 cornerCursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -185,7 +186,7 @@ namespace ChalkLess
                 keyboardCorner = ToTablePoint(FabricNearLeft() + patternGuides.parent.right *
                     (float)Units.MmToMetres(widthMm));
                 cornersRemaining = 1;
-                CornerHint = "Mark near-right. Check that the fabric extends away from you.";
+                CornerHint = "Near-left marked. Now move the marker to the near-right corner and press Mark corner.";
                 return;
             }
 

@@ -221,7 +221,7 @@ namespace ChalkLess
         private void BuildCalibration()
         {
             Header("Workspace", "Align the fabric");
-            SpatialUI.Text(content, "Mark near-left, then near-right: move the cursor with Left, Right, Closer, Further (or arrows), then Mark corner (or Enter).",
+            SpatialUI.Text(content, "Mark the two corners nearest you, check the 10 cm square with your tape, then Lock.",
                 Pad, 90, Inner, 62, 18, ChalkLessTheme.TextPrimary);
             var size = NudgeStep.Fine;
             double Move() => FabricAlignment.TranslateStepMm(size);

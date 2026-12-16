@@ -122,7 +122,7 @@ namespace ChalkLess
             backHold.fillAmount = workspace.PinchBackProgress;
             nextHold.fillAmount = workspace.PinchNextProgress;
             pinchHint.enabled = !desktop && (!allowPanelNavigation || workspace.HandsTracked);
-            pinchHint.text = allowPanelNavigation ? "Pinch and hold\nRight: next\nLeft: back" : "Keyboard / pedal\nSpace: next\nBackspace: back";
+            pinchHint.text = allowPanelNavigation ? "Pinch and hold\nRight: next\nLeft: back" : "Hands paused while cutting\nSpace, pedal or A: next\nBackspace: back";
         }
     }
 }
