@@ -323,7 +323,13 @@ namespace ChalkLess
                 SpatialUI.Button(content, "+", right - control, y, control, control, ButtonKind.Secondary,
                     () => workspace.AdjustMeasurement(captured, 1), true, 22);
             }
-            var error = SpatialUI.Text(content, "", Pad, FooterY - 44, Inner, 36, ChalkLessTheme.Caption, ChalkLessTheme.Warning);
+            // A layout bigger than the fabric: offer the size buttons here, beside the message that names both sizes.
+            bool resize = workspace.FabricTooSmall;
+            const float sizeButton = 56, sizeGap = 6;
+            float buttonsWidth = 4 * sizeButton + 3 * sizeGap;
+            var error = SpatialUI.Text(content, "", Pad, FooterY - 46, resize ? Inner - buttonsWidth - 12 : Inner, 40,
+                ChalkLessTheme.Caption, ChalkLessTheme.Warning);
+            if (resize) FabricButtons(Width - Pad - buttonsWidth, FooterY - 44, sizeButton, 36, sizeGap);
             refreshers.Add(() => error.text = workspace.MeasurementError ?? string.Empty);
             SpatialUI.Button(content, "Back", Pad, FooterY, 112, ChalkLessTheme.ButtonHeight, ButtonKind.Ghost, workspace.ShowGarments);
             SpatialUI.Button(content, "Reset", Pad + 120, FooterY, 120, ChalkLessTheme.ButtonHeight, ButtonKind.Secondary,
@@ -406,13 +412,18 @@ namespace ChalkLess
                 FontStyles.Bold);
             label.characterSpacing = 8;
             refreshers.Add(() => label.text = "FABRIC  " + workspace.FabricLabel);
+            FabricButtons(x, y + 14, 66, 32, 8);
+        }
+
+        private void FabricButtons(float x, float y, float width, float height, float gap)
+        {
             double step = ChalkLessWorkspace.FabricStepCm;
             var actions = new (string Caption, double Width, double Length)[]
                 { ("W −", -step, 0), ("W +", step, 0), ("L −", 0, -step), ("L +", 0, step) };
             for (int index = 0; index < actions.Length; index++)
             {
                 var (caption, dWidth, dLength) = actions[index];
-                SpatialUI.Button(content, caption, x + index * 74, y + 14, 66, 32, ButtonKind.Secondary,
+                SpatialUI.Button(content, caption, x + index * (width + gap), y, width, height, ButtonKind.Secondary,
                     () => workspace.AdjustFabric(dWidth, dLength), true, 14);
             }
         }
