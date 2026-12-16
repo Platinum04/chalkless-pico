@@ -143,6 +143,8 @@ namespace ChalkLess.Tests
                 Call("VerifyAlignmentSquare");
                 Call("FinishCalibration", true);
                 Assert.That(square.gameObject.activeInHierarchy, Is.False);
+                Assert.That(Read<string>("AlignmentNotice"), Does.Contain("square checked"),
+                    "After Lock the guide says what was checked, not \"unverified\"");
                 int buba = Enumerable.Range(0, Read<int>("GarmentCount"))
                     .Single(i => (string)Call("GarmentLabel", i) == "Buba");
                 Call("ChooseGarment", buba);
