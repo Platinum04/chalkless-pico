@@ -80,6 +80,41 @@ namespace ChalkLess.Tests
             }
         }
 
+        // A saved fabric too small for the Agbada must not lock the tailor out: the measurements screen offers
+        // the size buttons, says when the layout fits, and Preview then opens.
+        [UnityTest]
+        public IEnumerator TooSmallFabricCanBeResizedBeforePreview()
+        {
+            bool hadWidth = PlayerPrefs.HasKey(Width), hadLength = PlayerPrefs.HasKey(Length);
+            float originalWidth = PlayerPrefs.GetFloat(Width), originalLength = PlayerPrefs.GetFloat(Length);
+            try
+            {
+                PlayerPrefs.SetFloat(Width, 140);
+                PlayerPrefs.SetFloat(Length, 80);
+                yield return OpenScene();
+                int count = Read<int>("GarmentCount");
+                int agbada = Enumerable.Range(0, count).First(i => (string)Call("GarmentLabel", i) == "Agbada");
+                Call("ChooseGarment", agbada);
+                Assert.That(Read<bool>("FabricTooSmall"), Is.False);
+                Assert.That(Call("PreviewPattern"), Is.False);
+                Assert.That(Read<bool>("FabricTooSmall"), Is.True);
+                Assert.That(Read<string>("MeasurementError"), Does.Contain("exceeds the 140 × 80 cm fabric"));
+                Call("AdjustFabric", 5d, 0d);
+                Call("AdjustFabric", 0d, 10d);
+                Assert.That(Read<string>("FabricLabel"), Is.EqualTo("145 × 90 cm"));
+                Assert.That(Read<string>("MeasurementError"), Does.Contain("fits the 145 × 90 cm fabric now"));
+                Assert.That(Call("PreviewPattern"), Is.True);
+                Assert.That(Read<object>("Stage").ToString(), Is.EqualTo("Review"));
+                Assert.That(Read<bool>("FabricTooSmall"), Is.False);
+            }
+            finally
+            {
+                if (hadWidth) PlayerPrefs.SetFloat(Width, originalWidth); else PlayerPrefs.DeleteKey(Width);
+                if (hadLength) PlayerPrefs.SetFloat(Length, originalLength); else PlayerPrefs.DeleteKey(Length);
+                PlayerPrefs.Save();
+            }
+        }
+
         [UnityTest]
         public IEnumerator BubaCutResumesWithReviewedLayoutAndMeasurements()
         {

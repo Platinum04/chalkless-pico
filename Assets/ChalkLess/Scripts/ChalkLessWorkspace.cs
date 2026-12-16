@@ -434,7 +434,7 @@ namespace ChalkLess
             : step == Steps.Length && referenceStyle == null ? SetupStage.Summary
             : step == ReviewPattern ? SetupStage.Review : SetupStage.None;
         /// <summary>Changes whenever the setup panel's layout (not just its values) must be rebuilt.</summary>
-        public string SetupKey => $"{Stage}|{GarmentName}|{measurements?.Length}|{fitWarning != null}|{referenceStyle != null}|{clientsVersion}";
+        public string SetupKey => $"{Stage}|{GarmentName}|{measurements?.Length}|{fitWarning != null}|{referenceStyle != null}|{clientsVersion}|{FabricTooSmall}";
         public string Garment => GarmentName;
         public int GarmentCount => GarmentCatalog.All.Count;
         public string GarmentLabel(int index) => GarmentCatalog.All[index].Name;
@@ -771,6 +771,7 @@ namespace ChalkLess
         private void ChooseGarment(GarmentDefinition definition)
         {
             referenceStyle = null;
+            FabricTooSmall = false;
             if (garment != definition || measurements == null)
             {
                 garment = definition;
@@ -806,10 +807,10 @@ namespace ChalkLess
             if (!TryReadMeasurements(out var values)) return false;
             var cut = garment.Cut(values);
             var fitted = PatternLayout.AutoFit(cut, fabric);
+            FabricTooSmall = fitted == null;
             if (fitted == null)
             {
-                measurementError = $"Cut layout: {cut.WidthCm:0.#} × {cut.LengthCm:0.#} cm. This exceeds the " +
-                    $"{fabric.WidthCm:0} × {fabric.LengthCm:0} cm fabric either way round.";
+                measurementError = FabricFitMessage(cut, false);
                 return false;
             }
             draft = cut;
@@ -829,6 +830,22 @@ namespace ChalkLess
 
         public string FabricLabel => $"{fabric.WidthCm:0} × {fabric.LengthCm:0} cm";
 
+        /// <summary>The last Preview failed because the layout is bigger than the fabric. The measurements
+        /// screen then offers the fabric size buttons, so the tailor need not open another style first.</summary>
+        public bool FabricTooSmall { get; private set; }
+
+        private string FabricFitMessage(PatternDraft cut, bool fits) => fits
+            ? $"Cut layout {cut.WidthCm:0.#} × {cut.LengthCm:0.#} cm fits the {FabricLabel} fabric now. Press Preview pattern."
+            : $"Cut layout: {cut.WidthCm:0.#} × {cut.LengthCm:0.#} cm. This exceeds the {FabricLabel} fabric either way round.";
+
+        // After a resize on the measurements screen, say whether the current measurements fit now.
+        private void RecheckFabricFit()
+        {
+            if (!TryReadMeasurements(out var values)) return;
+            var cut = garment.Cut(values);
+            measurementError = FabricFitMessage(cut, PatternLayout.AutoFit(cut, fabric) != null);
+        }
+
         /// <summary>Resizes the fabric. Refused when the current layout would no longer fit either way round.</summary>
         public void AdjustFabric(double dWidthCm, double dLengthCm)
         {
@@ -841,6 +858,7 @@ namespace ChalkLess
             PlayerPrefs.SetFloat(FabricWidthKey, (float)fabric.WidthCm);
             PlayerPrefs.SetFloat(FabricLengthKey, (float)fabric.LengthCm);
             ApplyFabricObject();
+            if (Stage == SetupStage.Measurements && FabricTooSmall) RecheckFabricFit();
             if (draft == null || referenceStyle != null) return;
             placement = PatternLayout.Clamp(draft, fitted.Value, fabric);
             BuildLayoutGuides();

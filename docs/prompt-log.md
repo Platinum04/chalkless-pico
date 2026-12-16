@@ -351,3 +351,5 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Try again
 
 > yes commit, then fix the fabric buttons , and yeah , check leader board , check linked  and thread to see if i have new likes , and check discord too , lets see what is going on and whwere i am
+
+> yes commit and push , and how many commit will that be ? , and yeah , can we make any post on discord ?? a reseaenable one , linkedin and thread too , with a screenshot o
