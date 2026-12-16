@@ -69,6 +69,10 @@ namespace ChalkLess.Core
                     var adjusted = before != null && after != null ? Join(point, before, after) : Add(point, (before ?? after).Offset);
                     if (atEnd && !closed && steps[0].Any(fold => Math.Abs(fold[0].Item1 - point.Item1) < Tolerance))
                         adjusted.Item1 = point.Item1;
+                    // A horizontal fold (the agbada's shoulder fold) keeps its endpoints on the fold too.
+                    if (atEnd && !closed && steps[0].Any(fold => Math.Abs(fold[0].Item2 - fold[1].Item2) < Tolerance &&
+                            Math.Abs(fold[0].Item2 - point.Item2) < Tolerance))
+                        adjusted.Item2 = point.Item2;
                     return adjusted;
                 }).ToArray();
             }).ToArray()).ToArray();
