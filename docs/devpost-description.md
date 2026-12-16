@@ -1,44 +1,47 @@
-# ChalkLess: mixed-reality pattern cutting for tailors (PICO port)
+# ChalkLess: Mixed-Reality Pattern Cutting for Tailors
 
-## Tagline
-See the full-size sewing pattern on your fabric, then cut, without paper or chalk.
+Tagline: See the full-size sewing pattern on your fabric, then cut, without paper or chalk.
 
 ## Inspiration
-Many tailors draft every pattern by hand. They measure the client, draw on paper, then chalk the shapes onto fabric. That takes hours per garment, and small drawing mistakes become cutting mistakes. ChalkLess keeps the tailor's skill and drafting rules and removes the paper and chalk.
+A lot of tailors still draft every pattern by hand. They take the client's measurements, draw the pieces on paper, then chalk them onto the cloth. One garment can take hours before the first cut, and a small slip with the chalk turns into a cut you can't take back.
+
+We wanted to keep the part that matters, the tailor's skill and their drafting rules, and take the paper and chalk out of the job. ChalkLess puts the full-size pattern straight onto the fabric on your cutting table and walks you through the cut one edge at a time.
 
 ## What it does
-- The tailor enters a client's measurements (bust, waist, hip, shoulder, sleeve and so on) and picks a garment style.
-- ChalkLess drafts the pattern pieces in millimetres from the tailor's own drafting rules.
-- In mixed reality the full-size pattern lies on the cutting table. Cut lines, stitch lines, fold marks, grainlines and piece labels are drawn on the fabric.
-- The tailor lines the pattern up with the fabric and checks the scale against a 10 cm test square with a real tape measure.
-- Step-by-step cutting guidance highlights one piece at a time, for example "Cut 2 on fold, joins the back at the side seam". Nothing advances until the tailor confirms.
-- A built-in AI assistant:
-  - turns spoken or typed measurements ("bust 92, waist 76") into form entries for the tailor to confirm;
-  - answers questions about the current step from the cutting plan.
-  The AI never changes measurements or pattern geometry.
+- You pick a style and enter the client's measurements in centimetres. ChalkLess checks them and flags anything that doesn't add up. It never quietly "fixes" a number.
+- It drafts the pieces at real size. Solid lines are cuts, dashed lines are stitch lines, and fold marks and grainline arrows sit on the piece where you need them.
+- You line the pattern up with the cloth by marking two corners, nudge it a millimetre at a time if needed, check it against a 10 cm test square with your own tape, then lock it.
+- The guide shows one piece and one edge at a time. Nothing moves on until you say so.
+- Your hands are busy with scissors, so every command works from the keyboard or a foot pedal, a hand pinch, a fingertip poke, a wrist menu or head dwell. Hand gestures pause while you cut so a stray pinch can't skip a step.
+- A small assistant can fill in the measurement form from typed text ("chest 104, length 140") for you to confirm, and answer questions about the step you're on. It only reads the current cutting plan. It never changes a measurement or a line.
+
+The app ships with 16 styles, led by West African garments: Buba, Agbada, Dashiki, kaftans and the Bubu gown, plus trousers, dresses, a suit, a blazer, a corset and a wrap skirt.
 
 ## How we built it
-- Unity 6, URP and OpenXR, ported from our original Quest app to PICO OS 6 with the PICO Unity SDK. Tested in the official PICO Emulator.
-- The drafting engine is pure C# and covered by golden tests. The port cannot silently change a pattern.
-- The port was built with an agentic workflow: Claude Code with the PICO CLI and its knowledge server for setup, builds, emulator runs and debugging. A human owner approved each phase and keeps ownership of the tailoring rules.
-- The Claude API powers the in-app assistant through a server-side proxy, so no API key ships in the APK.
+- ChalkLess started as a Meta Quest app before the competition. During the competition we ported it to PICO OS 6 with Unity 6, URP, OpenXR and the PICO Unity SDK, and removed every Meta package along the way. Everything runs in the official PICO Emulator.
+- The drafting engine is plain C# with golden tests for every style, so the port can't change a pattern without us noticing.
+- We built it with two coding agents, Claude Code (Claude Opus) and OpenAI Codex, working with the PICO CLI, its agent skills, the PICO knowledge server and the PICO Unity MCP tools. The agents planned, wrote code, built the APK, installed it in the emulator, read the logs and took screenshots. We approved every phase and kept the tailoring rules in our own hands. Every prompt is in `docs/prompt-log.md` and every phase in `docs/ai-log.md`.
+- The assistant talks to a small Cloudflare Worker we wrote, so no API key ever goes into the APK. It runs on Llama 3.3 70B through Workers AI for now while we move it to Claude.
 
-## Challenges
-- Accuracy: tracking can drift by millimetres, so the app has a two-corner alignment, mm nudges, a lock, a drift warning and a physical test square.
-- Hands-busy use: the tailor holds scissors, so commands work by hand pinch, keyboard or foot pedal, and gesture input pauses while cutting.
-- Porting from Meta-specific tooling to PICO and making every feature work in the emulator.
+## Challenges we ran into
+- **Accuracy.** Tracking drifts, and on fabric a few millimetres matter. That's why there's two-corner alignment, millimetre nudges, a lock and a physical test square you check with a real tape.
+- **Busy hands.** A tailor holding shears can't tap a panel. Getting every command onto a pedal, a key, a pinch or a glance, and making sure gestures can't fire mid-cut, took a lot of iteration.
+- **No headset.** Every feature had to work in the emulator: a virtual table when there's no real one, webcam hand tracking, and a keyboard path for everything. Some of it, like getting taps through to Unity UI, we only worked out with help from other builders on the PICO Discord.
 
-## Accomplishments
-- Real drafting logic produces true-scale patterns in mixed reality.
-- AI helps with data entry and guidance but never decides a cut.
+## Accomplishments that we're proud of
+- True-scale patterns from real drafting logic, lined up on fabric in mixed reality.
+- A webcam-tracked pinch in the PICO Emulator moving the cutting guide to the next step, with no controller.
+- AI that helps with typing and questions but never decides a cut.
 
-## What's next
-- Testing on PICO hardware with real fabric.
-- More garment styles from tailors.
-- 1:1 SVG/PDF export.
-- Persistent anchors so the table is remembered between sessions.
+## What we learned
+Porting is mostly about input. Drawing the pattern was the easy part. Making it usable with scissors in your hand, on a device you don't physically have, was the real work.
 
-## Built with
-Unity, C#, URP, OpenXR, PICO Unity SDK (OS 6), PICO Emulator, PICO CLI, XR Hands, XR Interaction Toolkit, AR Foundation, Claude API, Claude Code (Claude Opus).
+## What's next for ChalkLess
+- Have working tailors check the drafts for the newer styles.
+- Test on PICO hardware with real fabric.
+- Remember the table between sessions with spatial anchors.
+- Print-ready 1:1 PDF export for tailors who still want paper.
 
-> Draft: update the style count, features and AI models to what actually ships before you submit.
+## Team
+- Abdulmaliq Jinad, Canada (team representative)
+- Awodi Abdulmujeeb, Nigeria
