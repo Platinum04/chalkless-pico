@@ -19,6 +19,8 @@ namespace ChalkLess.Core
         public bool SeparateLays;
         public bool FoldWithPlacket;
         public string FitCheck = "I have checked the sleeve fit";
+        /// <summary>The draft's values still wait for a tailor's review (needsTailorReview in the plan docs).</summary>
+        public bool NeedsTailorReview;
         public string Pieces;
         /// <summary>Suggested construction order, shown when the cutting guide is complete.</summary>
         public string[] SewingOrder = Array.Empty<string>();
@@ -232,7 +234,7 @@ namespace ChalkLess.Core
         };
 
         public static IReadOnlyList<GarmentDefinition> All { get; } = Garments.Concat(new[] {
-            TailoringRecipes.Tunic(true), TailoringRecipes.Tunic(false), TailoringRecipes.Corset(),
+            AgbadaRecipe.Definition(), DashikiRecipe.Definition(), TailoringRecipes.Corset(),
             TailoringRecipes.Jacket(true), TailoringRecipes.Jacket(false)
         }).ToArray();
     }

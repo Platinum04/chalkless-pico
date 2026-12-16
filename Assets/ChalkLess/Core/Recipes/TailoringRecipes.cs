@@ -38,34 +38,6 @@ namespace ChalkLess.Core
         private static Point[] Rectangle(double width, double height) =>
             new Point[] { (0,0), (width,0), (width,height), (0,height) };
 
-        public static GarmentDefinition Tunic(bool agbada)
-        {
-            string[] labels = { "Front · Cut 2 mirrored", "Back · Cut 2 mirrored" };
-            if (agbada) labels = labels.Append("Wing · Cut 4").ToArray();
-            var tunic = Style(agbada ? "Agbada" : "Dashiki",
-                new[] { "Neck", "Shoulder", "Chest", "Hip", "Length", "Shoulder to sleeve end", "Sleeve opening depth", "V depth" },
-                agbada ? new[] {42,48,108,112,140,68,40,18} : new[] {40,46,104,104,74,22,23,12},
-                new[] {28,32,70,70,50,12,14,8}, new[] {56,62,150,160,155,80,46,25}, labels, v =>
-                {
-                    double neck = v[0]/6d, reach = v[1]/2d + v[5], hip = v[3]/4d + (agbada ? 12 : 7);
-                    double bust = v[2]/4d + (agbada ? 12 : 7);
-                    double body = Math.Max(bust, hip);
-                    double end = agbada ? body : Math.Max(reach, bust + 3);
-                    Point[] Panel(double depth) => new Point[] { (0,depth), (neck,0), (end,4),
-                        (end,4 + v[6]), (agbada ? body : bust, agbada ? v[4] : Math.Min(v[4]-3,8 + v[6])),
-                        (0,v[4]) };
-                    var pieces = new[] { Panel(v[7]), Panel(2.5) };
-                    if (!agbada)
-                        return pieces.Select(p => p.Take(5).Append(((double)hip, (double)v[4])).Append(p[5]).ToArray()).ToArray();
-                    return pieces.Append(Rectangle(Math.Max(5, reach-body), v[4]-4)).ToArray();
-                }, agbada ? new[] { "Join the centre front and back seams and finish the V neck.", "Attach wings to the body sides.", "Join shoulders and wing tops. Leave sleeve openings and finish side edges and hem." }
-                    : new[] { "Join the centre seams and bind the V neck.", "Join shoulders and stitch the underarm and side seams.", "Finish the sleeve openings and hem." });
-            tunic.Validate = v => v[4] <= 4 + v[6] + (agbada ? 0 : 3)
-                ? "The sleeve opening reaches the hem. Increase garment length or reduce sleeve opening depth."
-                : null;
-            return tunic;
-        }
-
         public static GarmentDefinition Corset()
         {
             string[] panels = { "Centre front", "Side front", "Front side", "Back side", "Side back", "Centre back" };

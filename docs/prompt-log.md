@@ -333,3 +333,21 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Yes, push it
 
 > go ahead with the walk fixes
+
+> commit , how many commit is that ??
+
+> Yes, push
+
+> go ahead with the agbada and dashiki measurement table
+
+> yes approve it, go ahead with the drafts
+
+> show me the before and after
+
+> okay, show me when it's ready
+
+> Yes, approve
+
+> Try again
+
+> yes commit, then fix the fabric buttons , and yeah , check leader board , check linked  and thread to see if i have new likes , and check discord too , lets see what is going on and whwere i am
