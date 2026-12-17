@@ -363,3 +363,11 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > so where are we , i have few question to ask on discord thouh , i have some likes and comment on my post on linkedin too , s update my leaderboard , .. and yeah , the wuestion ; i missed the second session yesterday , can we submit more than a project ? how do we do it , ?? are we not submitting on devpost ?? how do we do that , ?? for the question , open my discord and ask , i grant you full access
 
 > Yes, run it
+
+> commit and push , and whats going on on discord ??? any response to my response ??
+
+> thank her m, and ask another  ,  in my case , my region is not elegible , but team up with another person from an eligible region , what do i do ? or its okay to stick to just 1 project ?
+
+> how is my leaderbaord going though
+
+> commit and push the logs
