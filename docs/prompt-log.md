@@ -353,3 +353,13 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > yes commit, then fix the fabric buttons , and yeah , check leader board , check linked  and thread to see if i have new likes , and check discord too , lets see what is going on and whwere i am
 
 > yes commit and push , and how many commit will that be ? , and yeah , can we make any post on discord ?? a reseaenable one , linkedin and thread too , with a screenshot o
+
+> see , i already introduced my self on discord , the post should just be  like i need a question , maybe a problem i am facing , what do you think ?? and yeah for linkedin and thread , it should be simple , not just some response to  prompt , simple and straightforward , like i am shareing the progress of what i am building , and stop sharing my github link , , open chrome and do the needful
+
+> yes add them on the share page
+
+> wait until after the reset, then add them , dont let me remind you before adding them o
+
+> so where are we , i have few question to ask on discord thouh , i have some likes and comment on my post on linkedin too , s update my leaderboard , .. and yeah , the wuestion ; i missed the second session yesterday , can we submit more than a project ? how do we do it , ?? are we not submitting on devpost ?? how do we do that , ?? for the question , open my discord and ask , i grant you full access
+
+> Yes, run it
