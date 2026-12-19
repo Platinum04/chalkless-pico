@@ -31,7 +31,7 @@ namespace ChalkLess.UI
             view = camera;
             tableTargets = new[] { new Target(back, Command.Back), new Target(next, Command.Next) };
             dwellToggle = SpatialUI.Button(guide, "Dwell off", 24, 4, 110, 28, ButtonKind.Secondary,
-                () => { dwellEnabled = !dwellEnabled; ResetDwell(); }, fontSize: 13);
+                () => { dwellEnabled = !dwellEnabled; ResetDwell(); }, fontSize: ChalkLessTheme.Small);
             dwellLabel = dwellToggle.GetComponentInChildren<TextMeshProUGUI>();
 
             var rect = SpatialUI.Panel("Wrist guide menu", transform, camera, new Vector2(300, 156),
@@ -52,7 +52,7 @@ namespace ChalkLess.UI
         private Target WristButton(RectTransform panel, string label, float x, float y, Command command)
         {
             var button = SpatialUI.Button(panel, label, x, y, 86, 50, ButtonKind.Secondary,
-                () => workspace.DispatchGuideGesture(command), fontSize: 15);
+                () => workspace.DispatchGuideGesture(command));
             return new Target(button, command);
         }
 

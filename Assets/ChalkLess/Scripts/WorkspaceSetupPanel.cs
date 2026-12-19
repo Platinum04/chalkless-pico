@@ -178,7 +178,7 @@ namespace ChalkLess
                         measurementPage = 0;
                         if (measured) workspace.ChooseGarment(index);
                         else workspace.OpenReferenceStyle(index - workspace.GarmentCount);
-                    }, fontSize: 15, cornerRadius: ChalkLessTheme.CardRadius);
+                    }, cornerRadius: ChalkLessTheme.CardRadius);
                 var face = (RectTransform)card.transform;
                 SpatialUI.Box(face, "Drawing surface", 4, 4, width - 8, 72,
                     ChalkLessTheme.SurfaceSunken, ChalkLessTheme.CardRadius - 3);
@@ -213,7 +213,7 @@ namespace ChalkLess
         {
             Header("Cutting guide", "Paused");
             SpatialUI.Text(content, "Space / Right: next   •   Backspace / Left: back\nP: repeat   •   T: stitch lines   •   L: labels\nR: re-align   •   H: hide or show guides   •   M: menu",
-                Pad, 94, Inner, 155, 20, ChalkLessTheme.TextPrimary);
+                Pad, 94, Inner, 155, ChalkLessTheme.TitleSize, ChalkLessTheme.TextPrimary);
             SpatialUI.Button(content, "Resume (M)", Pad, FooterY, 180, 44, ButtonKind.Primary,
                 () => workspace.DispatchGuideCommand(ChalkLessWorkspace.GuideCommand.Menu));
         }
@@ -222,7 +222,7 @@ namespace ChalkLess
         {
             Header("Workspace", "Align the fabric");
             SpatialUI.Text(content, "Mark the two corners nearest you, check the 10 cm square with your tape, then Lock.",
-                Pad, 90, Inner, 62, 18, ChalkLessTheme.TextPrimary);
+                Pad, 90, Inner, 62, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary);
             var size = NudgeStep.Fine;
             double Move() => FabricAlignment.TranslateStepMm(size);
             double Turn() => FabricAlignment.RotateStepDeg(size);
@@ -259,7 +259,7 @@ namespace ChalkLess
                 else workspace.BeginCornerPick();
             });
             var markLabel = markButton.GetComponentInChildren<TextMeshProUGUI>();
-            var hint = SpatialUI.Text(content, workspace.CornerHint, Pad, 326, Inner, 65, 18, ChalkLessTheme.TextPrimary);
+            var hint = SpatialUI.Text(content, workspace.CornerHint, Pad, 326, Inner, 65, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary);
             var verify = SpatialUI.Button(content, "Square checked (V)", Pad, FooterY, 210, 44, ButtonKind.Secondary, workspace.VerifyAlignmentSquare);
             var lockButton = SpatialUI.Button(content, "Lock (L)", Pad + 225, FooterY, 145, 44, ButtonKind.Primary, () => workspace.FinishCalibration(true));
             refreshers.Add(() =>
@@ -276,9 +276,9 @@ namespace ChalkLess
         private void BuildMeasurements()
         {
             Header("Measurements  ·  cm", workspace.Garment);
-            SpatialUI.Button(content, "Clients", Width - Pad - 104, Pad + 6, 104, 36, ButtonKind.Ghost, workspace.ShowClients, fontSize: 15);
+            SpatialUI.Button(content, "Clients", Width - Pad - 104, Pad + 6, 104, 36, ButtonKind.Ghost, workspace.ShowClients);
             SpatialUI.Button(content, "Save client", Width - Pad - 104 - 8 - 124, Pad + 6, 124, 36, ButtonKind.Secondary,
-                workspace.SaveClient, fontSize: 15);
+                workspace.SaveClient);
             int count = workspace.MeasurementCount;
             const int perPage = 5;
             measurementPage = Mathf.Clamp(measurementPage, 0, (count - 1) / perPage);
@@ -354,7 +354,7 @@ namespace ChalkLess
             {
                 string Caption() => "Fabric: " + workspace.FabricContrast;
                 var contrast = SpatialUI.Button(content, Caption(), Width - Pad - 160, Pad, 160, 40,
-                    ButtonKind.Secondary, workspace.CycleFabricContrast, fontSize: 16);
+                    ButtonKind.Secondary, workspace.CycleFabricContrast);
                 var caption = contrast.GetComponentInChildren<TextMeshProUGUI>();
                 // Update the caption only on a selection, alongside the guide colours.
                 contrast.onClick.AddListener(() => caption.text = Caption());
@@ -376,7 +376,7 @@ namespace ChalkLess
                     workspace.EditMeasurements);
             if (fabricControls)
                 SpatialUI.Button(content, "Re-align (R)", Pad + 218, FooterY, 116, 44, ButtonKind.Secondary,
-                    workspace.OpenCalibration, fontSize: 16);
+                    workspace.OpenCalibration);
             var start = SpatialUI.Button(content, workspace.IsReferencePreview ? "Review steps" : "Start cutting",
                 Width - Pad - 210, FooterY, 210, ChalkLessTheme.ButtonHeight, ButtonKind.Primary, workspace.StartGuide);
             refreshers.Add(() => start.interactable = workspace.CanStartGuide);
@@ -392,7 +392,7 @@ namespace ChalkLess
             foreach (var (caption, action) in new (string, Action)[]
                      { ("Turn", workspace.RotateLayout), ("Mirror", workspace.MirrorLayout), ("Centre", workspace.CentreLayout) })
             {
-                SpatialUI.Button(content, caption, x, y, 100, height, ButtonKind.Secondary, action, fontSize: 15);
+                SpatialUI.Button(content, caption, x, y, 100, height, ButtonKind.Secondary, action);
                 x += 108;
             }
             double nudge = ChalkLessWorkspace.NudgeCm;
@@ -444,13 +444,13 @@ namespace ChalkLess
             {
                 float y = 176 + index * rowHeight;
                 SpatialUI.Box(content, "Number", Pad, y + (rowHeight - 26) / 2, 26, 26, ChalkLessTheme.SurfaceRaised, 13);
-                SpatialUI.Text(content, (index + 1).ToString(), Pad, y + (rowHeight - 26) / 2, 26, 26, 13, ChalkLessTheme.TextPrimary,
+                SpatialUI.Text(content, (index + 1).ToString(), Pad, y + (rowHeight - 26) / 2, 26, 26, ChalkLessTheme.Small, ChalkLessTheme.TextPrimary,
                     FontStyles.Bold, TextAlignmentOptions.Center);
                 SpatialUI.Text(content, order[index], Pad + 40, y, Inner - 40, rowHeight, ChalkLessTheme.Caption, ChalkLessTheme.TextPrimary);
             }
             SpatialUI.Button(content, "Review steps", Pad, FooterY, 160, ChalkLessTheme.ButtonHeight, ButtonKind.Ghost, workspace.RestartGuide);
             SpatialUI.Button(content, "Undo finish", Pad + 166, FooterY, 134, ChalkLessTheme.ButtonHeight,
-                ButtonKind.Secondary, workspace.PreviousGuideStep, fontSize: 15);
+                ButtonKind.Secondary, workspace.PreviousGuideStep);
             SpatialUI.Button(content, "New garment", Width - Pad - 210, FooterY, 210, ChalkLessTheme.ButtonHeight, ButtonKind.Primary,
                 workspace.ShowGarments);
         }
@@ -474,7 +474,7 @@ namespace ChalkLess
                 SpatialUI.Text(content, workspace.ClientDetail(index), Pad + 240, y, Inner - 364, 44, ChalkLessTheme.Caption,
                     ChalkLessTheme.TextSecondary);
                 SpatialUI.Button(content, "Delete", Width - Pad - 96, y, 96, 44, ButtonKind.Ghost, () => workspace.DeleteClient(captured),
-                    fontSize: 15);
+                    fontSize: ChalkLessTheme.Label);
             }
             if (workspace.ClientCount > count)
                 SpatialUI.Text(content, $"+{workspace.ClientCount - count} older", Pad, 96 + count * 50, Inner, 24,
