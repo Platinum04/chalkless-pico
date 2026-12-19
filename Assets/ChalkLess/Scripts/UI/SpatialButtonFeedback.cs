@@ -65,11 +65,12 @@ namespace ChalkLess.UI
             if (!enabled) held = false;
             bool focused = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
             // Ghost buttons stay transparent; every other kind turns neutral grey so it cannot look clickable.
-            var color = !enabled ? (normal.a < 0.01f ? normal : ChalkLessTheme.SurfaceDisabled) : held ? pressed : focused
-                ? Color.Lerp(ChalkLessTheme.SurfaceRaised, ChalkLessTheme.Primary, 0.65f) : hovered ? hover : normal;
+            var color = !enabled ? (normal.a < 0.01f ? normal : ChalkLessTheme.ControlDisabled) : held ? pressed : focused
+                ? Color.Lerp(hover, ChalkLessTheme.Focus, 0.35f) : hovered ? hover : normal;
             float ease = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 24);
             image.color = Color.Lerp(image.color, color, ease);
-            label.color = enabled ? ChalkLessTheme.TextPrimary : ChalkLessTheme.TextDisabled;
+            label.color = !enabled ? ChalkLessTheme.TextDisabled
+                : normal == ChalkLessTheme.Accent ? ChalkLessTheme.OnAccent : ChalkLessTheme.TextPrimary;
             float scale = held ? 0.98f : hovered && enabled ? ChalkLessTheme.HoverScale : 1;
             transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one * scale, ease);
             if (!repeat || !held) return;

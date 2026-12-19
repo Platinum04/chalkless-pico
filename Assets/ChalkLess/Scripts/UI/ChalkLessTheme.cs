@@ -3,32 +3,68 @@ using UnityEngine;
 namespace ChalkLess.UI
 {
     /// <summary>
-    /// Design tokens following Meta Horizon OS spatial design: a dark, slightly translucent glass surface,
-    /// Meta blue for the one primary action, pill buttons, and sizes in millimetres at the panel's viewing distance.
+    /// Design tokens for ChalkLess panels, following PICO OS 6 Cloud Crystal roles (see docs/design/cloud-crystal.md):
+    /// three glass material levels, one ChalkLess accent with a readable foreground on it, and explicit control states.
+    /// PICO documents the roles but not universal hex, opacity or blur values for a Unity canvas, so the colours here
+    /// are ChalkLess choices, checked for contrast by ChalkLessThemeTests. Pattern guide colours are separate: cut and
+    /// stitch lines stay bright and opaque on fabric, never glass.
     /// World-space canvases use <see cref="CanvasScale"/> so one canvas unit is one millimetre.
     /// </summary>
     public static class ChalkLessTheme
     {
         public const float CanvasScale = 0.001f;
 
-        // ---- Colour ----
-        public static readonly Color Surface = Hex(0x19212B, 0.98f);
-        public static readonly Color SurfaceStroke = Hex(0x64758A, 0.7f);
-        public static readonly Color SurfaceRaised = Hex(0x303C4B);
-        public static readonly Color SurfaceRaisedHover = Hex(0x405167);
-        public static readonly Color SurfaceSunken = Hex(0x141B24);
-        /// <summary>Fill for any disabled button, whatever its kind, so a disabled primary never reads as blue.</summary>
-        public static readonly Color SurfaceDisabled = Hex(0x232C37);
-        public static readonly Color Primary = Hex(0x0064E0);
-        public static readonly Color PrimaryHover = Hex(0x1A7CF5);
-        public static readonly Color PrimaryPressed = Hex(0x0050B4);
+        // ---- Cloud Crystal materials (panel backings, lightest to densest) ----
+        /// <summary>Base surface of a panel or toolbar: tinted glass that lets the room show through a little.</summary>
+        public static readonly Color MaterialRegular = Hex(0x1E242C, 0.88f);
+        /// <summary>Large floating sheets, dialogs and menus, and warnings shown over other content.</summary>
+        public static readonly Color MaterialThick = Hex(0x1A1F26, 0.94f);
+        /// <summary>Small floating containers such as hints and badges.</summary>
+        public static readonly Color MaterialThickest = Hex(0x15191F, 0.97f);
+        /// <summary>The quiet light rim that separates glass from the room.</summary>
+        public static readonly Color MaterialEdge = new Color(1, 1, 1, 0.16f);
+        public static readonly Color MaterialShadow = new Color(0, 0, 0, 0.22f);
+        /// <summary>Inset wells inside a panel: input boxes, rows, keys.</summary>
+        public static readonly Color Inset = Hex(0x13171C, 0.92f);
+
+        // ---- Controls (resting, targeted, pressed, disabled) ----
+        public static readonly Color Control = Hex(0x343C47);
+        public static readonly Color ControlHover = Hex(0x434D5A);
+        public static readonly Color ControlPressed = Hex(0x262C35);
+        /// <summary>Fill for any disabled button, whatever its kind, so a disabled primary never reads as the accent.</summary>
+        public static readonly Color ControlDisabled = Hex(0x252B33);
+        public static readonly Color GhostHover = new Color(1, 1, 1, 0.10f);
+        public static readonly Color GhostPressed = new Color(1, 1, 1, 0.05f);
+
+        // ---- Accent (one per area, for the action that commits, e.g. Lock) ----
+        public static readonly Color Accent = Hex(0x0B7A70);
+        public static readonly Color AccentHover = Hex(0x0C8076);
+        public static readonly Color AccentPressed = Hex(0x07625A);
+        public static readonly Color OnAccent = Hex(0xFFFFFF);
+        /// <summary>Keyboard and gaze focus: a bright accent tint that reads on glass and on the accent itself.</summary>
+        public static readonly Color Focus = Hex(0x5FE0D2);
+
+        // ---- Text ----
         public static readonly Color TextPrimary = Hex(0xF5F6F7);
-        public static readonly Color TextSecondary = Hex(0xB9C6D5);
+        public static readonly Color TextSecondary = Hex(0xB9C3CE);
         public static readonly Color TextDisabled = new Color(1, 1, 1, 0.32f);
+
+        // ---- Status (always paired with words such as "Alignment locked") ----
         public static readonly Color Positive = Hex(0x31A24C);
         public static readonly Color Warning = Hex(0xF7B928);
         public static readonly Color WarningSurface = Hex(0x3A2F12, 0.95f);
         public static readonly Color Critical = Hex(0xF0284A);
+
+        // ---- Older names, kept so panels can move to the roles above one at a time ----
+        public static readonly Color Surface = MaterialRegular;
+        public static readonly Color SurfaceStroke = MaterialEdge;
+        public static readonly Color SurfaceRaised = Control;
+        public static readonly Color SurfaceRaisedHover = ControlHover;
+        public static readonly Color SurfaceSunken = Inset;
+        public static readonly Color SurfaceDisabled = ControlDisabled;
+        public static readonly Color Primary = Accent;
+        public static readonly Color PrimaryHover = AccentHover;
+        public static readonly Color PrimaryPressed = AccentPressed;
 
         // ---- Pattern guides (unlit lines drawn on fabric in passthrough) ----
         public static readonly Color GuideActive = Hex(0x47A5FF);
@@ -77,11 +113,30 @@ namespace ChalkLess.UI
         public const float Label = 17;
         public const float Title = 26;
 
-        // ---- Motion (seconds) ----
+        // ---- Motion (seconds). PICO: small feedback under 300 ms. ----
         public const float Fade = 0.18f;
         public const float HoverScale = 1.03f;
 
         public static Color Hex(int rgb, float alpha = 1) =>
             new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, alpha);
+
+        /// <summary>WCAG relative luminance of an opaque colour (alpha ignored).</summary>
+        public static float Luminance(Color color)
+        {
+            static float Channel(float c) => c <= 0.03928f ? c / 12.92f : Mathf.Pow((c + 0.055f) / 1.055f, 2.4f);
+            return 0.2126f * Channel(color.r) + 0.7152f * Channel(color.g) + 0.0722f * Channel(color.b);
+        }
+
+        /// <summary>WCAG contrast ratio between two opaque colours, from 1 to 21.</summary>
+        public static float Contrast(Color a, Color b)
+        {
+            float la = Luminance(a), lb = Luminance(b);
+            return (Mathf.Max(la, lb) + 0.05f) / (Mathf.Min(la, lb) + 0.05f);
+        }
+
+        /// <summary>A translucent colour laid over an opaque background, as the eye sees it.</summary>
+        public static Color Over(Color top, Color background) =>
+            new Color(Mathf.Lerp(background.r, top.r, top.a), Mathf.Lerp(background.g, top.g, top.a),
+                Mathf.Lerp(background.b, top.b, top.a), 1);
     }
 }
