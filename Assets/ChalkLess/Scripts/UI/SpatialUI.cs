@@ -17,10 +17,15 @@ namespace ChalkLess.UI
     {
         private const int SpriteSize = 128;
         private const float SpriteRadius = SpriteSize / 2f;
-        private static Sprite rounded;
+        /// <summary>Width of the glass edge ring, in sprite pixels.</summary>
+        private const float RingWidth = 2;
+        private static Sprite rounded, ring;
         private static TMP_FontAsset font;
 
-        public static Sprite Rounded => rounded != null ? rounded : rounded = CreateRoundedSprite();
+        public static Sprite Rounded => rounded != null ? rounded : rounded = CreateRoundedSprite(false);
+
+        /// <summary>The outline of <see cref="Rounded"/> only, so a rim can sit on top of see-through glass.</summary>
+        public static Sprite Ring => ring != null ? ring : ring = CreateRoundedSprite(true);
 
         public static TMP_FontAsset Font => font != null ? font : font =
             Resources.Load<TMP_FontAsset>("ChalkLessFont") ?? TMP_Settings.defaultFontAsset ??
@@ -73,9 +78,11 @@ namespace ChalkLess.UI
                 rootRect.localScale = Vector3.one * ChalkLessTheme.CanvasScale;
                 rootRect.sizeDelta = size;
             }
-            Box(rect, "Shadow", -2, 3, size.x + 4, size.y + 3, new Color(0, 0, 0, 0.24f), ChalkLessTheme.PanelRadius + 2);
-            Box(rect, "Stroke", -1, -1, size.x + 2, size.y + 2, ChalkLessTheme.SurfaceStroke, ChalkLessTheme.PanelRadius + 1);
-            Box(rect, "Surface", 0, 0, size.x, size.y, ChalkLessTheme.Surface, ChalkLessTheme.PanelRadius);
+            // The surface is see-through glass, so the shadow only peeks out below it and the rim is drawn on top
+            // as a ring: a full-size layer underneath would tint the whole panel.
+            Box(rect, "Shadow", 0, 4, size.x, size.y, ChalkLessTheme.MaterialShadow, ChalkLessTheme.PanelRadius);
+            Box(rect, "Surface", 0, 0, size.x, size.y, ChalkLessTheme.MaterialRegular, ChalkLessTheme.PanelRadius);
+            Outline(rect, "Edge", 0, 0, size.x, size.y, ChalkLessTheme.MaterialEdge, ChalkLessTheme.PanelRadius);
             group = root.GetComponent<CanvasGroup>();
             EnsureEventSystem(anchor);
             return rect;
@@ -134,6 +141,15 @@ namespace ChalkLess.UI
             return image;
         }
 
+        /// <summary>A rounded outline, about 1.5 mm wide at a 24 mm radius, with a see-through middle.</summary>
+        public static Image Outline(RectTransform parent, string name, float x, float y, float width, float height, Color color, float radius)
+        {
+            var image = Box(parent, name, x, y, width, height, color, radius);
+            image.sprite = Ring;
+            image.fillCenter = false;
+            return image;
+        }
+
         public static TextMeshProUGUI Text(RectTransform parent, string text, float x, float y, float width, float height,
             float size, Color color, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
         {
@@ -156,9 +172,9 @@ namespace ChalkLess.UI
         {
             var (normal, hover, pressed) = kind switch
             {
-                ButtonKind.Primary => (ChalkLessTheme.Primary, ChalkLessTheme.PrimaryHover, ChalkLessTheme.PrimaryPressed),
-                ButtonKind.Secondary => (ChalkLessTheme.SurfaceRaised, ChalkLessTheme.SurfaceRaisedHover, ChalkLessTheme.SurfaceSunken),
-                _ => (new Color(1, 1, 1, 0), new Color(1, 1, 1, 0.08f), new Color(1, 1, 1, 0.04f))
+                ButtonKind.Primary => (ChalkLessTheme.Accent, ChalkLessTheme.AccentHover, ChalkLessTheme.AccentPressed),
+                ButtonKind.Secondary => (ChalkLessTheme.Control, ChalkLessTheme.ControlHover, ChalkLessTheme.ControlPressed),
+                _ => (new Color(1, 1, 1, 0), ChalkLessTheme.GhostHover, ChalkLessTheme.GhostPressed)
             };
             var image = Box(parent, caption, x, y, width, height, normal, cornerRadius ?? height / 2);
             image.raycastTarget = true;
@@ -201,7 +217,7 @@ namespace ChalkLess.UI
             group.blocksRaycasts = visible;
         }
 
-        private static Sprite CreateRoundedSprite()
+        private static Sprite CreateRoundedSprite(bool ringOnly)
         {
             var texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false)
             {
@@ -216,7 +232,9 @@ namespace ChalkLess.UI
                 float dx = Mathf.Max(0, Mathf.Abs(x + 0.5f - SpriteRadius) - 0.5f);
                 float dy = Mathf.Max(0, Mathf.Abs(y + 0.5f - SpriteRadius) - 0.5f);
                 float distance = Mathf.Sqrt(dx * dx + dy * dy);
-                byte alpha = (byte)(Mathf.Clamp01(SpriteRadius - 1 - distance + 0.5f) * 255);
+                float inside = Mathf.Clamp01(SpriteRadius - 1 - distance + 0.5f);
+                if (ringOnly) inside *= 1 - Mathf.Clamp01(SpriteRadius - 1 - RingWidth - distance + 0.5f);
+                byte alpha = (byte)(inside * 255);
                 pixels[y * SpriteSize + x] = new Color32(255, 255, 255, alpha);
             }
             texture.SetPixels32(pixels);
