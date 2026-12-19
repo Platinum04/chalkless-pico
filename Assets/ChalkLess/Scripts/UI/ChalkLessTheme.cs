@@ -105,6 +105,11 @@ namespace ChalkLess.UI
         public const float Gap = 8;
         public const float ButtonHeight = 48;
         public const float CompactButtonHeight = 40;
+        /// <summary>
+        /// PICO's interactive hotspot is 56 x 56 dp. On the ChalkLess type scale (17/16 mm per sp) that is 59.5 mm.
+        /// Buttons keep their drawn size; <see cref="TouchTargetLayout"/> widens their hit area toward this.
+        /// </summary>
+        public const float TouchTarget = 56 * TypeScale;
 
         // ---- Type (TMP font size in mm on a world canvas) ----
         // PICO's scale is in sp: Headline/Large 24, Title/Large 20, Body/Large 16, Label/Large 14, Body/Small 12, and

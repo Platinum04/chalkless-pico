@@ -57,6 +57,7 @@ namespace ChalkLess.UI
             var rect = (RectTransform)new GameObject("Panel", typeof(RectTransform)).transform;
             rect.SetParent(rootRect, false);
             rect.sizeDelta = size;
+            rect.gameObject.AddComponent<TouchTargetLayout>();
             if (desktopCorner is Vector2 corner)
             {
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
