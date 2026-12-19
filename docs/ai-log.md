@@ -410,3 +410,11 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
   - Result: plain shot 2160x2158 shows the garment panel and the tilt. The spatial 1920x1080 shot has no app layer, ignores the tilt and is byte for byte the same as the camera-plan shot (same SHA-256). Files in `build/outputs/screenshot-test/`.
   - Replied in the thread with a side-by-side image (Discord app, computer use). Workaround stays camera batch + plain screenshot.
 - **Submission answer (2026-12-17):** Rahel_XRB (Program Manager) answered in #competition-help: up to 5 projects per team, each a separate Devpost submission. At the owner's request Claude Code thanked her and asked a follow-up: since the owner's region isn't eligible and ChalkLess has an eligible teammate as representative, does a second project also need an eligible representative, or is one project the better choice? No answer yet on the screenshot thread.
+- **Share page check (2026-12-19, scheduled task):** Claude Code (Opus 5.5) opened the Share page in Claude in Chrome. Neither Agbada and Dashiki post (Dec 16) is listed, and no social posts were added since the weekly reset. Not added: the LinkedIn post has 2 likes, 0 comments; the Threads post has 1 like, 0 replies. Both need 10 likes. The task will check again tomorrow.
+
+## Status check (2026-12-19)
+- Agent: Claude Code (Claude Opus 5.5).
+- Asked: where things stand on posts, leaderboard, commits and Discord.
+- Did: checked git (main is pushed up to 746a06b, only log files changed since), read both Discord threads through computer use, tried the portal leaderboard.
+- Discord: Rahel (Program Manager) answered on 2026-12-18 that every project needs a teammate from an eligible region. Laura Murinova (XR Bootcamp) said the screenshot gap is a tool issue and is passing it to the PICO team; another builder (ducvuathuduc) confirmed the workaround.
+- Not done: the portal and LinkedIn were not checked. Claude in Chrome was not connected and the in-app browser is not signed in to the portal.
