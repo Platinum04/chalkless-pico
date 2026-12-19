@@ -60,7 +60,7 @@ namespace ChalkLess.UI
         private void Build(RectTransform rect)
         {
             SpatialUI.Text(rect, "ASSISTANT", Pad, Pad - 4, Inner, 18, ChalkLessTheme.Overline, ChalkLessTheme.TextSecondary, FontStyles.Bold);
-            heading = SpatialUI.Text(rect, "", Pad, Pad + 14, Inner, 32, 22, ChalkLessTheme.TextPrimary, FontStyles.Bold);
+            heading = SpatialUI.Text(rect, "", Pad, Pad + 14, Inner, 32, ChalkLessTheme.TitleSize, ChalkLessTheme.TextPrimary, FontStyles.Bold);
             var inputBox = SpatialUI.Box(rect, "Input", Pad, InputY, Inner, InputHeight, ChalkLessTheme.SurfaceSunken, ChalkLessTheme.CardRadius);
             typed = SpatialUI.Text((RectTransform)inputBox.transform, "", 14, 8, Inner - 28, InputHeight - 16, ChalkLessTheme.Body,
                 ChalkLessTheme.TextPrimary, FontStyles.Normal, TextAlignmentOptions.TopLeft);
@@ -83,8 +83,8 @@ namespace ChalkLess.UI
             const float buttonHeight = ChalkLessTheme.CompactButtonHeight;
             if (!desktop)
                 typeButton = SpatialUI.Button(rect, "Type", Width - Pad - 96 - 8 - 96, buttonY, 96, buttonHeight, ButtonKind.Secondary,
-                    OpenKeyboard, fontSize: 16);
-            sendButton = SpatialUI.Button(rect, "Ask", Width - Pad - 96, buttonY, 96, buttonHeight, ButtonKind.Primary, Send, fontSize: 16);
+                    OpenKeyboard);
+            sendButton = SpatialUI.Button(rect, "Ask", Width - Pad - 96, buttonY, 96, buttonHeight, ButtonKind.Primary, Send);
             hint = SpatialUI.Text(rect, "", Pad, buttonY, Inner - (desktop ? 104 : 208), buttonHeight, ChalkLessTheme.Caption,
                 ChalkLessTheme.TextSecondary);
             result = SpatialUI.Text(rect, "", Pad, ResultY, Inner, FooterY - ResultY - 8, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary,
@@ -95,8 +95,8 @@ namespace ChalkLess.UI
             result.fontSizeMax = ChalkLessTheme.Body;
             result.fontSizeMin = ChalkLessTheme.Caption;
             status = SpatialUI.Text(rect, "", Pad, FooterY, Inner - 232, buttonHeight, ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
-            discardButton = SpatialUI.Button(rect, "Discard", Width - Pad - 224, FooterY, 104, buttonHeight, ButtonKind.Ghost, Discard, fontSize: 16);
-            fillButton = SpatialUI.Button(rect, "Fill form", Width - Pad - 112, FooterY, 112, buttonHeight, ButtonKind.Primary, FillForm, fontSize: 16);
+            discardButton = SpatialUI.Button(rect, "Discard", Width - Pad - 224, FooterY, 104, buttonHeight, ButtonKind.Ghost, Discard);
+            fillButton = SpatialUI.Button(rect, "Fill form", Width - Pad - 112, FooterY, 112, buttonHeight, ButtonKind.Primary, FillForm);
         }
 
         private void LateUpdate()

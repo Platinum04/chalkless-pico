@@ -77,7 +77,7 @@ namespace ChalkLess
             panel.alignmentNotice = SpatialUI.Text(rect, "", Pad, AlignmentY, textWidth - 135, 38,
                 ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
             panel.realign = SpatialUI.Button(rect, "Re-align (R)", Width - Pad - 125, AlignmentY,
-                125, 38, ButtonKind.Secondary, workspace.OpenCalibration, fontSize: 16);
+                125, 38, ButtonKind.Secondary, workspace.OpenCalibration);
             if (!desktop)
             {
                 var handsFree = group.gameObject.AddComponent<GuideHandsFree>();

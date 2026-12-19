@@ -106,12 +106,22 @@ namespace ChalkLess.UI
         public const float ButtonHeight = 48;
         public const float CompactButtonHeight = 40;
 
-        // ---- Type (mm cap-to-descender) ----
-        public const float Overline = 12;
-        public const float Caption = 14;
-        public const float Body = 17;
-        public const float Label = 17;
-        public const float Title = 26;
+        // ---- Type (TMP font size in mm on a world canvas) ----
+        // PICO's scale is in sp: Headline/Large 24, Title/Large 20, Body/Large 16, Label/Large 14, Body/Small 12, and
+        // 12 sp is the recommended minimum. sp does not convert straight to mm, so ChalkLess keeps PICO's hierarchy and
+        // anchors it on the body size already tested at the table edge (17 mm), i.e. every size is PICO sp x 17/16.
+        public const float TypeScale = 17f / 16f;
+        public const float Headline = 26;   // 24 sp: panel titles
+        public const float TitleSize = 21;  // 20 sp: section headings, the assistant's question
+        public const float Body = 17;       // 16 sp: instructions
+        public const float Label = 15;      // 14 sp: button labels (bold)
+        public const float Small = 13;      // 12 sp: secondary notes, overlines, badges. Nothing smaller.
+        public const float MinText = Small;
+
+        // Older names, kept so panels move over one at a time.
+        public const float Title = Headline;
+        public const float Caption = Small;
+        public const float Overline = Small;
 
         // ---- Motion (seconds). PICO: small feedback under 300 ms. ----
         public const float Fade = 0.18f;
