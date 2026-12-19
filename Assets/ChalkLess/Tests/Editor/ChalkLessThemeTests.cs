@@ -76,5 +76,32 @@ namespace ChalkLess.Tests
             Assert.AreEqual(21f, Contrast(Color.white, Color.black), 0.01f);
             Assert.AreEqual(1f, Contrast(Color.white, Color.white), 0.001f);
         }
+
+        private static float Size(string name) => (float)Theme.GetField(name, BindingFlags.Public | BindingFlags.Static).GetValue(null);
+
+        // PICO's Large/Small scale in sp, which ChalkLess keeps as ratios to its body size.
+        [TestCase("Headline", 24)]
+        [TestCase("TitleSize", 20)]
+        [TestCase("Body", 16)]
+        [TestCase("Label", 14)]
+        [TestCase("Small", 12)]
+        public void TypeFollowsPicoHierarchy(string role, float sp) =>
+            Assert.AreEqual(sp * Size("TypeScale"), Size(role), 0.75f, role);
+
+        [Test]
+        public void NoTextRoleIsBelowTheMinimum()
+        {
+            foreach (var role in new[] { "Headline", "TitleSize", "Body", "Label", "Small", "Title", "Caption", "Overline" })
+                Assert.GreaterOrEqual(Size(role), Size("MinText"), role);
+        }
+
+        [Test]
+        public void SizesStepDownFromHeadlineToSmall()
+        {
+            Assert.Greater(Size("Headline"), Size("TitleSize"));
+            Assert.Greater(Size("TitleSize"), Size("Body"));
+            Assert.Greater(Size("Body"), Size("Label"));
+            Assert.Greater(Size("Label"), Size("Small"));
+        }
     }
 }
