@@ -418,3 +418,9 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Did: checked git (main is pushed up to 746a06b, only log files changed since), read both Discord threads through computer use, tried the portal leaderboard.
 - Discord: Rahel (Program Manager) answered on 2026-12-18 that every project needs a teammate from an eligible region. Laura Murinova (XR Bootcamp) said the screenshot gap is a tool issue and is passing it to the PICO team; another builder (ducvuathuduc) confirmed the workaround.
 - Not done: the portal and LinkedIn were not checked. Claude in Chrome was not connected and the in-app browser is not signed in to the portal.
+
+## Leaderboard and Discord replies (2026-12-19)
+- Agent: Claude Code (Claude Opus 5.5), Claude in Chrome for the portal, computer use for Discord.
+- Leaderboard: 6th in Most points (455, first place 575), 2nd in Most viral (13, first place 22), 8th in Most commits (82), 9th in Most active on Discord (18 messages, 1 office hour).
+- Replied on Discord at the owner's request: thanked Rahel and said the owner will ask the teammate about a second project or focus on ChalkLess; thanked Laura and ducvuathuduc in the screenshot thread.
+- Portal post numbers (2026-12-19, Claude in Chrome): read all five posts and saved what they show. Dec 13 LinkedIn post 1 -> 2 likes. Hand-pinch LinkedIn post shows 10 likes and 2 comments, so the saved 11 likes was corrected to 10. The devlog post (0/0) and both Threads posts (2/1, 1/1) were unchanged.
