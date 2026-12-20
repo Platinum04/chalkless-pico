@@ -106,7 +106,7 @@ namespace ChalkLess.UI
             fill.sizeDelta = Vector2.zero;
             fill.anchoredPosition = Vector2.zero;
             var image = fill.gameObject.AddComponent<Image>();
-            image.color = ChalkLessTheme.SurfaceSunken;
+            image.color = ChalkLessTheme.Inset;
             image.raycastTarget = false;
             return fill;
         }
@@ -198,7 +198,7 @@ namespace ChalkLess.UI
             float gap = 4;
             float tick = (width - gap * (count - 1)) / Mathf.Max(1, count);
             for (int index = 0; index < count; index++)
-                ticks[index] = Box(parent, "Tick", x + index * (tick + gap), y, tick, height, ChalkLessTheme.SurfaceRaised, height / 2);
+                ticks[index] = Box(parent, "Tick", x + index * (tick + gap), y, tick, height, ChalkLessTheme.Control, height / 2);
             return ticks;
         }
 
@@ -206,7 +206,7 @@ namespace ChalkLess.UI
         {
             for (int index = 0; index < ticks.Length; index++)
                 ticks[index].color = index < current ? ChalkLessTheme.TextSecondary
-                    : index == current ? ChalkLessTheme.Primary : ChalkLessTheme.SurfaceRaised;
+                    : index == current ? ChalkLessTheme.Accent : ChalkLessTheme.Control;
         }
 
         /// <summary>Fades a panel's group in or out; returns whether it is (becoming) visible.</summary>
