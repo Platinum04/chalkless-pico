@@ -103,5 +103,17 @@ namespace ChalkLess.Tests
             Assert.Greater(Size("Body"), Size("Label"));
             Assert.Greater(Size("Label"), Size("Small"));
         }
+        [Test]
+        public void PanelCornersMatchPicoWindows() =>
+            Assert.AreEqual(32 * Size("TypeScale"), Size("PanelRadius"), 0.01f);
+
+        [Test]
+        public void PanelShapeStaysInProportion()
+        {
+            Assert.Greater(Size("PanelRadius"), Size("CardRadius"), "cards sit inside panels");
+            Assert.LessOrEqual(Size("PanelRadius"), Size("ButtonHeight"), "corners stay smaller than a row");
+            Assert.Greater(Size("ShadowOffset"), 0f);
+            Assert.Less(Size("ShadowOffset"), Size("Gap"), "the shadow is a hint, not a second panel");
+        }
     }
 }
