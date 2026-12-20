@@ -91,7 +91,7 @@ namespace ChalkLess.Tests
         [Test]
         public void NoTextRoleIsBelowTheMinimum()
         {
-            foreach (var role in new[] { "Headline", "TitleSize", "Body", "Label", "Small", "Title", "Caption", "Overline" })
+            foreach (var role in new[] { "Headline", "TitleSize", "Body", "Label", "Small" })
                 Assert.GreaterOrEqual(Size(role), Size("MinText"), role);
         }
 

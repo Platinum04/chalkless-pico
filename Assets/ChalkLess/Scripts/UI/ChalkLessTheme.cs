@@ -55,17 +55,6 @@ namespace ChalkLess.UI
         public static readonly Color WarningSurface = Hex(0x3A2F12, 0.95f);
         public static readonly Color Critical = Hex(0xF0284A);
 
-        // ---- Older names, kept so panels can move to the roles above one at a time ----
-        public static readonly Color Surface = MaterialRegular;
-        public static readonly Color SurfaceStroke = MaterialEdge;
-        public static readonly Color SurfaceRaised = Control;
-        public static readonly Color SurfaceRaisedHover = ControlHover;
-        public static readonly Color SurfaceSunken = Inset;
-        public static readonly Color SurfaceDisabled = ControlDisabled;
-        public static readonly Color Primary = Accent;
-        public static readonly Color PrimaryHover = AccentHover;
-        public static readonly Color PrimaryPressed = AccentPressed;
-
         // ---- Pattern guides (unlit lines drawn on fabric in passthrough) ----
         public static readonly Color GuideActive = Hex(0x47A5FF);
         public static readonly Color GuideStitch = Hex(0xF5F6F7);
@@ -125,11 +114,6 @@ namespace ChalkLess.UI
         public const float Label = 15;      // 14 sp: button labels (bold)
         public const float Small = 13;      // 12 sp: secondary notes, overlines, badges. Nothing smaller.
         public const float MinText = Small;
-
-        // Older names, kept so panels move over one at a time.
-        public const float Title = Headline;
-        public const float Caption = Small;
-        public const float Overline = Small;
 
         // ---- Motion (seconds). PICO: small feedback under 300 ms. ----
         public const float Fade = 0.18f;
