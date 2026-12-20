@@ -99,7 +99,10 @@ namespace ChalkLess.UI
         };
 
         // ---- Shape (mm) ----
-        public const float PanelRadius = 24;
+        /// <summary>PICO system windows have 32 dp corners; on the ChalkLess type scale that is 34 mm.</summary>
+        public const float PanelRadius = 32 * TypeScale;
+        /// <summary>The shadow sits this far below the panel. PICO documents no shadow values; this is a ChalkLess choice.</summary>
+        public const float ShadowOffset = 4;
         public const float CardRadius = 14;
         public const float Padding = 24;
         public const float Gap = 8;

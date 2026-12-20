@@ -81,7 +81,7 @@ namespace ChalkLess.UI
             }
             // The surface is see-through glass, so the shadow only peeks out below it and the rim is drawn on top
             // as a ring: a full-size layer underneath would tint the whole panel.
-            Box(rect, "Shadow", 0, 4, size.x, size.y, ChalkLessTheme.MaterialShadow, ChalkLessTheme.PanelRadius);
+            Box(rect, "Shadow", 0, ChalkLessTheme.ShadowOffset, size.x, size.y, ChalkLessTheme.MaterialShadow, ChalkLessTheme.PanelRadius);
             Box(rect, "Surface", 0, 0, size.x, size.y, ChalkLessTheme.MaterialRegular, ChalkLessTheme.PanelRadius);
             Outline(rect, "Edge", 0, 0, size.x, size.y, ChalkLessTheme.MaterialEdge, ChalkLessTheme.PanelRadius);
             group = root.GetComponent<CanvasGroup>();
