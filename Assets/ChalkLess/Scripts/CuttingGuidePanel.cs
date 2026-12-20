@@ -50,12 +50,12 @@ namespace ChalkLess
             panel.controls = group;
             float textWidth = Width - 2 * Pad;
             panel.progressRoot = SpatialUI.Node(rect, "Progress", 0, 0, Width, Height);
-            panel.overline = SpatialUI.Text(rect, "", Pad, 32, textWidth, 20, ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
-            panel.title = SpatialUI.Text(rect, "", Pad, 54, textWidth, 34, ChalkLessTheme.Title, ChalkLessTheme.TextPrimary, FontStyles.Bold);
+            panel.overline = SpatialUI.Text(rect, "", Pad, 32, textWidth, 20, ChalkLessTheme.Small, ChalkLessTheme.TextSecondary);
+            panel.title = SpatialUI.Text(rect, "", Pad, 54, textWidth, 34, ChalkLessTheme.Headline, ChalkLessTheme.TextPrimary, FontStyles.Bold);
             panel.instruction = SpatialUI.Text(rect, "", Pad, 94, textWidth, 54, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary);
             panel.instruction.alignment = TextAlignmentOptions.TopLeft;
-            SpatialUI.Box(rect, "Guide key", Pad, 150, textWidth, 32, ChalkLessTheme.SurfaceSunken, 10);
-            panel.legend = SpatialUI.Text(rect, "", Pad + 12, 150, textWidth - 24, 32, ChalkLessTheme.Caption,
+            SpatialUI.Box(rect, "Guide key", Pad, 150, textWidth, 32, ChalkLessTheme.Inset, 10);
+            panel.legend = SpatialUI.Text(rect, "", Pad + 12, 150, textWidth - 24, 32, ChalkLessTheme.Small,
                 ChalkLessTheme.TextSecondary);
             const float buttonHeight = ButtonHeight;
             const float buttonY = ButtonY;
@@ -68,14 +68,14 @@ namespace ChalkLess
             panel.backHold = SpatialUI.Box(rect, "Back hold", Width - Pad - 244 + 12, buttonY + buttonHeight + 5, 80, 3,
                 ChalkLessTheme.TextPrimary, 1.5f);
             panel.nextHold = SpatialUI.Box(rect, "Next hold", Width - Pad - 132 + 12, buttonY + buttonHeight + 5, 108, 3,
-                ChalkLessTheme.Primary, 1.5f);
+                ChalkLessTheme.Accent, 1.5f);
             panel.backHold.type = panel.nextHold.type = Image.Type.Filled;
             panel.backHold.fillMethod = panel.nextHold.fillMethod = Image.FillMethod.Horizontal;
             panel.pinchHint = SpatialUI.Text(rect, "Pinch and hold\nRight to advance\nLeft to go back", Pad,
-                buttonY, Width - 2 * Pad - 256, buttonHeight, ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary, FontStyles.Normal,
+                buttonY, Width - 2 * Pad - 256, buttonHeight, ChalkLessTheme.Small, ChalkLessTheme.TextSecondary, FontStyles.Normal,
                 TextAlignmentOptions.MidlineLeft);
             panel.alignmentNotice = SpatialUI.Text(rect, "", Pad, AlignmentY, textWidth - 135, 38,
-                ChalkLessTheme.Caption, ChalkLessTheme.TextSecondary);
+                ChalkLessTheme.Small, ChalkLessTheme.TextSecondary);
             panel.realign = SpatialUI.Button(rect, "Re-align (R)", Width - Pad - 125, AlignmentY,
                 125, 38, ButtonKind.Secondary, workspace.OpenCalibration);
             if (!desktop)

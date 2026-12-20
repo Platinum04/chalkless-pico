@@ -37,7 +37,7 @@ namespace ChalkLess.UI
             var rect = SpatialUI.Panel("Wrist guide menu", transform, camera, new Vector2(300, 156),
                 Vector3.zero, Quaternion.identity, null, out var group);
             wristMenu = group.gameObject;
-            SpatialUI.Text(rect, "Wrist guide menu", 16, 10, 268, 25, ChalkLessTheme.Caption, ChalkLessTheme.TextPrimary);
+            SpatialUI.Text(rect, "Wrist guide menu", 16, 10, 268, 25, ChalkLessTheme.Small, ChalkLessTheme.TextPrimary);
             wristTargets = new[]
             {
                 WristButton(rect, "Back", 16, 40, Command.Back),
