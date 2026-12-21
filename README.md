@@ -70,6 +70,26 @@ The overlay supports the tailor’s judgement; it does not replace checking meas
 
 The stand-in uses a **180 × 90 cm** table and **150 × 80 cm** fabric. The default Buba draft is **105 × 70 cm** before seam allowances. For Android development, install **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK** for this Editor through Unity Hub.
 
+## Test it in 5 minutes
+
+For judges and testers. You need the official PICO Emulator 6.3 and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli). No Unity install and no headset.
+
+1. Download `ChalkLess.apk` from the [latest release](https://github.com/Platinum04/chalkless-pico/releases/latest).
+2. Start the emulator and install the app:
+   ```powershell
+   pico-cli emulator start
+   pico-cli app install --replace ChalkLess.apk
+   pico-cli app launch com.platinum04.chalkless
+   ```
+   Wait for the emulator to finish booting before you launch. The app opens on **Choose a garment** in front of a virtual table with fabric.
+3. Walk the demo path with the keyboard (leave about a second between keys):
+   - **Tab** moves the highlight on the panel. Tab to **Resume guide** and press **Enter**.
+   - **Align the fabric:** press **C**, then **Enter** twice to mark the two near corners. Press **V** once you have checked the 10 cm square, then **L** to lock.
+   - **Cutting guide:** the Buba pattern lies full size on the fabric. Look down to see it all. **Space** goes to the next step, **Backspace** goes back, **T** toggles stitch lines, **R** re-aligns.
+4. Optional: try a hand pinch with the webcam hand simulation, as described below.
+
+If keys do nothing, click the emulator window so ChalkLess has focus, or send them with adb as shown at the end of [Controls](#controls).
+
 ## Run in the PICO Emulator
 
 Requires Unity 6000.6.9f1 with Android Build Support, and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) with the official PICO Emulator 6.3.
