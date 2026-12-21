@@ -431,3 +431,11 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Post both
 
 > Commit and push
+
+> now add all my social media post , update everything so my point can move
+
+> yes , and to comment on peoples post
+
+> Post both
+
+> Commit and push
