@@ -415,3 +415,5 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Yes, record it
 
 > Yes, do both
+
+> Yes, publish it
