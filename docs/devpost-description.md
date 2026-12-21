@@ -21,6 +21,7 @@ The app ships with 16 styles, led by West African garments: Buba, Agbada, Dashik
 - ChalkLess started as a Meta Quest app before the competition. During the competition we ported it to PICO OS 6 with Unity 6, URP, OpenXR and the PICO Unity SDK, and removed every Meta package along the way. Everything runs in the official PICO Emulator.
 - The drafting engine is plain C# with golden tests for every style, so the port can't change a pattern without us noticing.
 - We built it with two coding agents, Claude Code (Claude Opus) and OpenAI Codex, working with the PICO CLI, its agent skills, the PICO knowledge server and the PICO Unity MCP tools. The agents planned, wrote code, built the APK, installed it in the emulator, read the logs and took screenshots. We approved every phase and kept the tailoring rules in our own hands. Every prompt is in `docs/prompt-log.md` and every phase in `docs/ai-log.md`.
+- The panels follow PICO's Cloud Crystal design language: see-through glass panels that let the room show through, PICO's type scale, 32 dp corners and 56 dp touch targets. Tests check that text stays readable over both bright and dark rooms.
 - The assistant talks to a small Cloudflare Worker we wrote, so no API key ever goes into the APK. It runs on Llama 3.3 70B through Workers AI for now while we move it to Claude.
 
 ## Challenges we ran into
@@ -32,6 +33,7 @@ The app ships with 16 styles, led by West African garments: Buba, Agbada, Dashik
 - True-scale patterns from real drafting logic, lined up on fabric in mixed reality.
 - A webcam-tracked pinch in the PICO Emulator moving the cutting guide to the next step, with no controller.
 - AI that helps with typing and questions but never decides a cut.
+- Panels that look at home on PICO OS 6, with every button easy to hit by hand.
 
 ## What we learned
 Porting is mostly about input. Drawing the pattern was the easy part. Making it usable with scissors in your hand, on a device you don't physically have, was the real work.
