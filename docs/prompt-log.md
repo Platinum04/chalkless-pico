@@ -427,3 +427,7 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > yes add it , and make the discord por , but think of it though , is it proper to add the gothub repo to the pots ? and linkedin ?/
 
 > commit and push , and is there a problem(s) encounter ? , lwts use them as question on discord
+
+> Post both
+
+> Commit and push
