@@ -94,13 +94,13 @@ namespace ChalkLess
             var keyboard = Keyboard.current;
             var events = EventSystem.current;
             if (keyboard == null || events == null) return;
-            if (keyboard.tabKey.wasPressedThisFrame)
-                MoveKeyboardFocus(keyboard.shiftKey.isPressed);
+            if (KeyPresses.Down(Key.Tab))
+                MoveKeyboardFocus(KeyPresses.Shift);
 
             // XRUIInputModule has no keyboard submit by default when no action is assigned.
             if (events.currentInputModule is UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule xr &&
                 xr.submitAction?.action?.enabled != true &&
-                (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) &&
+                KeyPresses.EnterDown &&
                 events.currentSelectedGameObject &&
                 events.currentSelectedGameObject.transform.IsChildOf(content) &&
                 events.currentSelectedGameObject.TryGetComponent<Button>(out var button) && button.IsInteractable())

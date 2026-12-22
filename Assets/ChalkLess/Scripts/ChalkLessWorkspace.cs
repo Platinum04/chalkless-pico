@@ -913,7 +913,7 @@ namespace ChalkLess
 
         private void HandleAlignmentKeyboard(Keyboard keyboard)
         {
-            if (keyboard.escapeKey.wasPressedThisFrame)
+            if (KeyPresses.Down(Key.Escape))
             {
                 if (PickingCorners)
                 {
@@ -923,28 +923,28 @@ namespace ChalkLess
                 else FinishCalibration(false);
                 return;
             }
-            if (keyboard.cKey.wasPressedThisFrame)
+            if (KeyPresses.Down(Key.C))
             {
                 BeginCornerPick();
                 return;
             }
             if (!PickingCorners)
             {
-                if (keyboard.vKey.wasPressedThisFrame) VerifyAlignmentSquare();
-                if (keyboard.lKey.wasPressedThisFrame) FinishCalibration(true);
+                if (KeyPresses.Down(Key.V)) VerifyAlignmentSquare();
+                if (KeyPresses.Down(Key.L)) FinishCalibration(true);
                 return;
             }
             if (EventSystem.current?.currentSelectedGameObject) return;
 
-            int dx = (keyboard.rightArrowKey.wasPressedThisFrame ? 1 : 0) - (keyboard.leftArrowKey.wasPressedThisFrame ? 1 : 0);
-            int dy = (keyboard.upArrowKey.wasPressedThisFrame ? 1 : 0) - (keyboard.downArrowKey.wasPressedThisFrame ? 1 : 0);
+            int dx = (KeyPresses.Down(Key.RightArrow) ? 1 : 0) - (KeyPresses.Down(Key.LeftArrow) ? 1 : 0);
+            int dy = (KeyPresses.Down(Key.UpArrow) ? 1 : 0) - (KeyPresses.Down(Key.DownArrow) ? 1 : 0);
             if (dx != 0 || dy != 0)
             {
-                var size = keyboard.shiftKey.isPressed ? NudgeStep.Coarse : NudgeStep.Fine;
+                var size = KeyPresses.Shift ? NudgeStep.Coarse : NudgeStep.Fine;
                 double move = FabricAlignment.TranslateStepMm(size);
                 MoveCornerCursor(dx * move, dy * move);
             }
-            if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+            if (KeyPresses.EnterDown)
                 MarkCursorCorner();
         }
 
@@ -966,15 +966,15 @@ namespace ChalkLess
                 return;
             }
             if (TypingInField()) return;
-            if (keyboard.hKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.HideAll);
-            else if (keyboard.mKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.Menu);
-            else if (keyboard.rKey.wasPressedThisFrame && (IsGuideVisible || step == ReviewPattern || step == SelectGarment))
+            if (KeyPresses.Down(Key.H)) DispatchGuideCommand(GuideCommand.HideAll);
+            else if (KeyPresses.Down(Key.M)) DispatchGuideCommand(GuideCommand.Menu);
+            else if (KeyPresses.Down(Key.R) && (IsGuideVisible || step == ReviewPattern || step == SelectGarment))
                 DispatchGuideCommand(GuideCommand.ReAlign);
-            else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame) NextGuideStep();
-            else if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame) PreviousGuideStep();
-            else if (keyboard.tKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.ToggleStitchLines);
-            else if (keyboard.lKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.ToggleLabels);
-            else if (keyboard.pKey.wasPressedThisFrame) DispatchGuideCommand(GuideCommand.Repeat);
+            else if (KeyPresses.Down(Key.RightArrow) || KeyPresses.Down(Key.Space)) NextGuideStep();
+            else if (KeyPresses.Down(Key.LeftArrow) || KeyPresses.Down(Key.Backspace)) PreviousGuideStep();
+            else if (KeyPresses.Down(Key.T)) DispatchGuideCommand(GuideCommand.ToggleStitchLines);
+            else if (KeyPresses.Down(Key.L)) DispatchGuideCommand(GuideCommand.ToggleLabels);
+            else if (KeyPresses.Down(Key.P)) DispatchGuideCommand(GuideCommand.Repeat);
         }
 
         private void StoreClient(string name)
