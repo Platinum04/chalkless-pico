@@ -498,3 +498,12 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Owner step:** The owner pressed Allow on PICO's hand tracking prompt in the emulator.
 - **Untested:** the ring on text fields and the guide panel in the emulator, and anything on a real headset.
 - **Found:** three quick Tabs in one adb command moved the ring one place, in two tries out of two. That is the "before" result for the key-event fix, which is a separate change.
+
+## Quick key presses (2026-12-22)
+- **Asked:** Fix the key events that went missing in the emulator, then commit and push once the emulator check passes.
+- **Cause:** The app asked each key "were you pressed this frame?". Emulator frames are slow, so several quick taps landed in one frame and counted as one, and Shift was already released by the time it was checked.
+- **Did:** Claude Code (Opus 5.6) added `KeyPresses.cs`, which records each press as an input event, with whether Shift was held, and hands the app one press per frame in order. The waiting line (`PressQueue.cs`) holds 8 presses and drops any older than 1 second, and it is emptied when the app loses focus. All ChalkLess keyboard and pedal commands now use it.
+- **Measured in PICO Emulator 6.3 with `adb shell input`, before → after:** 3 Tabs at once: 1 place (two tries) → 3 places (two tries). 4 Tabs at once: 2 → 4. Shift+Tab (`input keycombination 59 61`): 1 forward → 1 back.
+- **Verified:** `unity test` EditMode 237/237 (golden included) and PlayMode 6/6, including a new test that sends Tab, Tab, Shift+Tab and Enter in one frame. `unity build --profile "Android™"` to `build/outputs/key-presses/ChalkLess.apk` (SHA-256 `50d867bc…779b5a9`), built from a tree that also had uncommitted Unity settings and an XR Origin prefab change. Enter and Escape work in the emulator. The log has only the usual Play asset pack probe and system noise. The first emulator run was thrown out because a PICO system menu had taken the keyboard.
+- **Untested:** the guide shortcuts and corner marking keys in the emulator, a real foot pedal or keyboard, and a real headset.
+- Leaderboard: joint 6th, 485 points; most viral 4th, 12. Both LinkedIn comments were rejected again although the direct comment links were sent. The LinkedIn Cloud Crystal post is still being checked.

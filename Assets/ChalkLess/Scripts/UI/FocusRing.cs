@@ -31,8 +31,7 @@ namespace ChalkLess.UI
 
         private void LateUpdate()
         {
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame) KeyboardActive = true;
+            if (KeyPresses.Down(Key.Tab)) KeyboardActive = true;
             var target = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             bool visible = target != null && target.activeInHierarchy && target.transform.IsChildOf(transform) &&
                 ShowsFor(target) && target.TryGetComponent<Selectable>(out var control) && control.IsInteractable();

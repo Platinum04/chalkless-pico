@@ -1,5 +1,8 @@
 {
     "name": "ChalkLess.PlayMode.Tests",
+    "references": [
+        "Unity.InputSystem"
+    ],
     "optionalUnityReferences": [
         "TestAssemblies"
     ],

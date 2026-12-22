@@ -455,3 +455,5 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > how is the leaderboard looking
 
 > i pressed Allow, continue with the focus ring check
+
+> commit and push the key-event fix when the emulator check passes , and check leaderboard
