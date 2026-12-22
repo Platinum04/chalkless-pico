@@ -56,6 +56,23 @@ namespace ChalkLess.Tests
         public void LabelOnControlIsReadable(string fill) =>
             Assert.GreaterOrEqual(Contrast(Token("TextPrimary"), Token(fill)), Readable, fill);
 
+        // 3:1 is the WCAG ratio for a focus indicator against what it sits next to.
+        [TestCase("MaterialRegular")]
+        [TestCase("Inset")]
+        [TestCase("Control")]
+        [TestCase("ControlHover")]
+        [TestCase("Accent")]
+        [TestCase("AccentHover")]
+        public void FocusRingStandsOut(string beside)
+        {
+            foreach (var room in new[] { BrightRoom, DarkRoom })
+                Assert.GreaterOrEqual(Contrast(Token("Focus"), Over(Token(beside), room)), 3f, $"{beside} over {room}");
+        }
+
+        [Test]
+        public void FocusRingsOnNeighboursDoNotTouchTheNextButton() =>
+            Assert.Less(Size("FocusRingWidth") + Size("FocusRingGap"), Size("Gap"));
+
         [Test]
         public void DisabledButtonDoesNotLookLikeTheAccent() =>
             Assert.Less(Contrast(Token("ControlDisabled"), Token("Control")), Contrast(Token("ControlDisabled"), Token("Accent")));

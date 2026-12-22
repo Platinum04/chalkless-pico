@@ -49,6 +49,7 @@ namespace ChalkLess.UI
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            FocusRing.KeyboardActive = false;
             if (!button.IsInteractable()) return;
             held = true;
             heldTime = 0;
@@ -63,10 +64,11 @@ namespace ChalkLess.UI
         {
             bool enabled = button.IsInteractable();
             if (!enabled) held = false;
-            bool focused = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+            bool focused = FocusRing.ShowsFor(gameObject);
+            // Focus shows as the FocusRing around the button; tinting the fill as well made white labels hard to read.
             // Ghost buttons stay transparent; every other kind turns neutral grey so it cannot look clickable.
-            var color = !enabled ? (normal.a < 0.01f ? normal : ChalkLessTheme.ControlDisabled) : held ? pressed : focused
-                ? Color.Lerp(hover, ChalkLessTheme.Focus, 0.35f) : hovered ? hover : normal;
+            var color = !enabled ? (normal.a < 0.01f ? normal : ChalkLessTheme.ControlDisabled) : held ? pressed
+                : hovered || focused ? hover : normal;
             float ease = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 24);
             image.color = Color.Lerp(image.color, color, ease);
             label.color = !enabled ? ChalkLessTheme.TextDisabled

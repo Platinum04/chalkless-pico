@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,12 +21,13 @@ namespace ChalkLess.UI
         /// <summary>Width of the glass edge ring, in sprite pixels.</summary>
         private const float RingWidth = 2;
         private static Sprite rounded, ring;
+        private static readonly Dictionary<int, Sprite> rings = new Dictionary<int, Sprite>();
         private static TMP_FontAsset font;
 
-        public static Sprite Rounded => rounded != null ? rounded : rounded = CreateRoundedSprite(false);
+        public static Sprite Rounded => rounded != null ? rounded : rounded = CreateRoundedSprite(0);
 
         /// <summary>The outline of <see cref="Rounded"/> only, so a rim can sit on top of see-through glass.</summary>
-        public static Sprite Ring => ring != null ? ring : ring = CreateRoundedSprite(true);
+        public static Sprite Ring => ring != null ? ring : ring = CreateRoundedSprite(RingWidth);
 
         public static TMP_FontAsset Font => font != null ? font : font =
             Resources.Load<TMP_FontAsset>("ChalkLessFont") ?? TMP_Settings.defaultFontAsset ??
@@ -58,6 +60,7 @@ namespace ChalkLess.UI
             rect.SetParent(rootRect, false);
             rect.sizeDelta = size;
             rect.gameObject.AddComponent<TouchTargetLayout>();
+            rect.gameObject.AddComponent<FocusRing>();
             if (desktopCorner is Vector2 corner)
             {
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -151,6 +154,25 @@ namespace ChalkLess.UI
             return image;
         }
 
+        /// <summary>The corner radius a <see cref="Box"/> was drawn with.</summary>
+        public static float RadiusOf(RectTransform box)
+        {
+            float half = Mathf.Min(box.rect.width, box.rect.height) / 2;
+            return box.TryGetComponent<Image>(out var image) && image.type == Image.Type.Sliced
+                ? Mathf.Min(half, SpriteRadius / image.pixelsPerUnitMultiplier) : 0;
+        }
+
+        /// <summary>Gives an outline a corner radius and a line width, both in canvas units (mm).</summary>
+        public static void ShapeRing(Image image, float radius, float lineWidth)
+        {
+            // The sprite scales with the radius, so each radius needs its own line width in sprite pixels.
+            int pixels = Mathf.Clamp(Mathf.RoundToInt(lineWidth / radius * SpriteRadius), 1, SpriteSize / 2 - 2);
+            if (!rings.TryGetValue(pixels, out var sprite) || sprite == null)
+                rings[pixels] = sprite = CreateRoundedSprite(pixels);
+            image.sprite = sprite;
+            image.pixelsPerUnitMultiplier = SpriteRadius / radius;
+        }
+
         public static TextMeshProUGUI Text(RectTransform parent, string text, float x, float y, float width, float height,
             float size, Color color, FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
         {
@@ -218,7 +240,8 @@ namespace ChalkLess.UI
             group.blocksRaycasts = visible;
         }
 
-        private static Sprite CreateRoundedSprite(bool ringOnly)
+        /// <param name="ringWidth">Line width in sprite pixels, or 0 for a filled shape.</param>
+        private static Sprite CreateRoundedSprite(float ringWidth)
         {
             var texture = new Texture2D(SpriteSize, SpriteSize, TextureFormat.RGBA32, false)
             {
@@ -234,7 +257,7 @@ namespace ChalkLess.UI
                 float dy = Mathf.Max(0, Mathf.Abs(y + 0.5f - SpriteRadius) - 0.5f);
                 float distance = Mathf.Sqrt(dx * dx + dy * dy);
                 float inside = Mathf.Clamp01(SpriteRadius - 1 - distance + 0.5f);
-                if (ringOnly) inside *= 1 - Mathf.Clamp01(SpriteRadius - 1 - RingWidth - distance + 0.5f);
+                if (ringWidth > 0) inside *= 1 - Mathf.Clamp01(SpriteRadius - 1 - ringWidth - distance + 0.5f);
                 byte alpha = (byte)(inside * 255);
                 pixels[y * SpriteSize + x] = new Color32(255, 255, 255, alpha);
             }
