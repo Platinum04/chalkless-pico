@@ -41,8 +41,8 @@ namespace ChalkLess.UI
         public static readonly Color AccentHover = Hex(0x0C8076);
         public static readonly Color AccentPressed = Hex(0x07625A);
         public static readonly Color OnAccent = Hex(0xFFFFFF);
-        /// <summary>Keyboard and gaze focus: a bright accent tint that reads on glass and on the accent itself.</summary>
-        public static readonly Color Focus = Hex(0x5FE0D2);
+        /// <summary>Keyboard focus: a bright ring that reads on glass and next to the accent (see <see cref="FocusRing"/>).</summary>
+        public static readonly Color Focus = Hex(0x7DEEE2);
 
         // ---- Text ----
         public static readonly Color TextPrimary = Hex(0xF5F6F7);
@@ -93,6 +93,9 @@ namespace ChalkLess.UI
         /// <summary>The shadow sits this far below the panel. PICO documents no shadow values; this is a ChalkLess choice.</summary>
         public const float ShadowOffset = 4;
         public const float CardRadius = 14;
+        /// <summary>Focus ring line and its gap from the control. PICO documents no values; these are ChalkLess choices.</summary>
+        public const float FocusRingWidth = 3;
+        public const float FocusRingGap = 1;
         public const float Padding = 24;
         public const float Gap = 8;
         public const float ButtonHeight = 48;
