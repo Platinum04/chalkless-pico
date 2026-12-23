@@ -26,6 +26,14 @@ Draft for the owner to edit. Target 2:40, hard limit 3:00. Real PICO Emulator fo
 7. **Export** at 1080p, under 3:00, and watch it once from start to end.
 8. **Upload to YouTube as Public**, open the link logged out, then add it to Devpost.
 
+## Which recorder
+
+Record the emulator window with ffmpeg, which is already installed. It films only that window, so notifications and other apps stay out. Do not use `pico-cli capture record` for the video.
+
+- Close Spotify, TunnelBear, Chrome and Unity first. The emulator ran at 12 to 17 frames a second with about 1 GB of memory free.
+- Make the emulator window as large as possible. The test recording was only 800 x 838.
+- Check that ChalkLess has focus, not the PICO launcher.
+
 ## Say it honestly
 
 - Say it runs in the PICO Emulator. Never suggest it was tested on a headset or that it cut real fabric.

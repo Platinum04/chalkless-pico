@@ -30,6 +30,7 @@ namespace ChalkLess
         private bool desktopInput;
         private string builtKey;
         private bool focusPage;
+        private int confirmDelete = -1;
         private int focusMeasurement = -1;
         private readonly List<Action> refreshers = new List<Action>();
 
@@ -65,6 +66,7 @@ namespace ChalkLess
         private void LateUpdate()
         {
             var stage = workspace.Stage;
+            if (stage != ChalkLessWorkspace.SetupStage.Clients) confirmDelete = -1;
             SpatialUI.Fade(controls, stage != ChalkLessWorkspace.SetupStage.None);
             if (stage == ChalkLessWorkspace.SetupStage.None) return;
             string key = workspace.SetupKey;
@@ -430,18 +432,44 @@ namespace ChalkLess
             {
                 int captured = index;
                 float y = 96 + index * 50;
+                if (index == confirmDelete)
+                {
+                    BuildDeleteQuestion(index, y);
+                    continue;
+                }
                 SpatialUI.Button(content, string.Empty, Pad, y, Inner - 104, 44, ButtonKind.Secondary, () => workspace.LoadClient(captured));
                 SpatialUI.Text(content, workspace.ClientName(index), Pad + 20, y, 220, 44, ChalkLessTheme.Body, ChalkLessTheme.TextPrimary,
                     FontStyles.Bold);
                 SpatialUI.Text(content, workspace.ClientDetail(index), Pad + 240, y, Inner - 364, 44, ChalkLessTheme.Small,
                     ChalkLessTheme.TextSecondary);
-                SpatialUI.Button(content, "Delete", Width - Pad - 96, y, 96, 44, ButtonKind.Ghost, () => workspace.DeleteClient(captured),
+                SpatialUI.Button(content, "Delete", Width - Pad - 96, y, 96, 44, ButtonKind.Ghost, () => AskDelete(captured),
                     fontSize: ChalkLessTheme.Label);
             }
             if (workspace.ClientCount > count)
                 SpatialUI.Text(content, $"+{workspace.ClientCount - count} older", Pad, 96 + count * 50, Inner, 24,
                     ChalkLessTheme.Small, ChalkLessTheme.TextSecondary);
             SpatialUI.Button(content, "Back", Pad, FooterY, 112, ChalkLessTheme.ButtonHeight, ButtonKind.Ghost, workspace.EditMeasurements);
+        }
+
+        // A deleted client cannot be recovered, so Delete only asks. Keep takes the place of the button just pressed and
+        // the keyboard focus, so a double press or double pinch never deletes.
+        private void BuildDeleteQuestion(int index, float y)
+        {
+            SpatialUI.Box(content, "Delete question", Pad, y, Inner, 44, ChalkLessTheme.WarningSurface, 22);
+            SpatialUI.Text(content, $"Delete {workspace.ClientName(index)}?", Pad + 20, y, Inner - 236, 44, ChalkLessTheme.Body,
+                ChalkLessTheme.TextPrimary, FontStyles.Bold);
+            SpatialUI.Button(content, "Confirm delete", Width - Pad - 200, y, 96, 44, ButtonKind.Ghost, () =>
+            {
+                workspace.DeleteClient(index);
+                AskDelete(-1);
+            }).GetComponentInChildren<TextMeshProUGUI>().text = "Delete";
+            SpatialUI.Button(content, "Keep", Width - Pad - 96, y, 96, 44, ButtonKind.Secondary, () => AskDelete(-1)).Select();
+        }
+
+        private void AskDelete(int index)
+        {
+            confirmDelete = index;
+            builtKey = null; // rebuild the list
         }
 
         private void BuildFitWarning(float y)

@@ -59,7 +59,7 @@ namespace ChalkLess
             }
             string message = request.responseCode switch
             {
-                0 => "No connection to the assistant. Enter values by hand.",
+                0 => "No connection to the assistant. Try again, or carry on without it.",
                 401 => "The assistant refused this app. Check the assistant setup.",
                 429 => "The assistant is busy. Try again in a minute.",
                 _ => AssistantMessages.ParseError(body) is string error ? $"Assistant: {error}." : "The assistant is unavailable right now."
