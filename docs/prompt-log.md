@@ -457,3 +457,15 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > i pressed Allow, continue with the focus ring check
 
 > commit and push the key-event fix when the emulator check passes , and check leaderboard
+
+> whats up
+
+> Start keyboard check
+
+> hey , whats good , what are we up to today , and how  is the leaderboard doing ??
+
+> lets do todays task , and yeah , what can we do to qualify for the next badge
+
+> commit and push the Tab fix when the emulator check passes , and add all the project , i will ask my teammate to hit the submit button , so whats next ?
+
+> i need a process on how to record and what to record sef
