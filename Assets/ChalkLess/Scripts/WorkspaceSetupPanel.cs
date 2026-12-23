@@ -6,8 +6,6 @@ using ChalkLess.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 namespace ChalkLess
 {
@@ -86,42 +84,6 @@ namespace ChalkLess
                 focusMeasurement = -1;
             }
             foreach (var refresh in refreshers) refresh();
-            HandleKeyboardNavigation();
-        }
-
-        private void HandleKeyboardNavigation()
-        {
-            var keyboard = Keyboard.current;
-            var events = EventSystem.current;
-            if (keyboard == null || events == null) return;
-            if (KeyPresses.Down(Key.Tab))
-                MoveKeyboardFocus(KeyPresses.Shift);
-
-            // XRUIInputModule has no keyboard submit by default when no action is assigned.
-            if (events.currentInputModule is UnityEngine.XR.Interaction.Toolkit.UI.XRUIInputModule xr &&
-                xr.submitAction?.action?.enabled != true &&
-                KeyPresses.EnterDown &&
-                events.currentSelectedGameObject &&
-                events.currentSelectedGameObject.transform.IsChildOf(content) &&
-                events.currentSelectedGameObject.TryGetComponent<Button>(out var button) && button.IsInteractable())
-                button.onClick.Invoke();
-        }
-
-        private void MoveKeyboardFocus(bool reverse)
-        {
-            var events = EventSystem.current;
-            var controlsInOrder = content.GetComponentsInChildren<Selectable>()
-                .Where(control => control.IsActive() && control.IsInteractable())
-                .OrderByDescending(control => Mathf.RoundToInt(content.InverseTransformPoint(control.transform.position).y))
-                .ThenBy(control => content.InverseTransformPoint(control.transform.position).x)
-                .ToArray();
-            if (controlsInOrder.Length == 0) return;
-            int current = Array.FindIndex(controlsInOrder, item => item.gameObject == events.currentSelectedGameObject);
-            int next = current < 0 ? (reverse ? controlsInOrder.Length - 1 : 0)
-                : (current + (reverse ? -1 : 1) + controlsInOrder.Length) % controlsInOrder.Length;
-            var target = controlsInOrder[next];
-            target.Select();
-            if (target is TMP_InputField field) field.ActivateInputField();
         }
 
         private void Rebuild(ChalkLessWorkspace.SetupStage stage)

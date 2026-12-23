@@ -626,7 +626,8 @@ namespace ChalkLess
             if (onDesktop) desktopSidebar = SpatialUI.CreateDesktopSidebar(panelAnchor);
             cuttingPanel = CuttingGuidePanel.Create(this, panelAnchor, panelCamera, onDesktop);
             setupPanel = WorkspaceSetupPanel.Create(this, panelAnchor, panelCamera, onDesktop);
-            AssistantPanel.Create(this, panelAnchor, panelCamera, onDesktop);
+            var assistantPanel = AssistantPanel.Create(this, panelAnchor, panelCamera, onDesktop);
+            gameObject.AddComponent<KeyboardNavigation>().Bind(setupPanel, cuttingPanel, assistantPanel);
             gameObject.AddComponent<CuttingGuideControllerInput>().Bind(this);
             pinch = gameObject.AddComponent<HandPinchInput>();
             pinch.Bind(this);

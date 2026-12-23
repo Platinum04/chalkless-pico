@@ -507,3 +507,28 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - **Verified:** `unity test` EditMode 237/237 (golden included) and PlayMode 6/6, including a new test that sends Tab, Tab, Shift+Tab and Enter in one frame. `unity build --profile "Android™"` to `build/outputs/key-presses/ChalkLess.apk` (SHA-256 `50d867bc…779b5a9`), built from a tree that also had uncommitted Unity settings and an XR Origin prefab change. Enter and Escape work in the emulator. The log has only the usual Play asset pack probe and system noise. The first emulator run was thrown out because a PICO system menu had taken the keyboard.
 - **Untested:** the guide shortcuts and corner marking keys in the emulator, a real foot pedal or keyboard, and a real headset.
 - Leaderboard: joint 6th, 485 points; most viral 4th, 12. Both LinkedIn comments were rejected again although the direct comment links were sent. The LinkedIn Cloud Crystal post is still being checked.
+
+## Keyboard check (2026-12-22)
+- **Asked:** Try the keys not yet tested in the emulator: corner marking, text fields and the guide shortcuts.
+- **Did:** Claude Code (Opus 5.6) drove the installed build of `f9d368c` in PICO Emulator 6.3 with `adb shell input keyevent`, using `pico-cli capture screenshot` and `pico-cli capture camera move` to see the table. No code changed.
+- **Works:** R, C, arrows, Shift+arrows, Enter, V, L and Escape while aligning, including C, Enter, Enter, V, L sent at once. On the measurement screen, three quick Enters on + added 3, and ten Tabs 200 ms apart landed on the right button. In the guide: Space and Right, Backspace and Left, T, L, H, M and R. The Paused menu ignored Backspace, T and Space. Resume guide asks for alignment first.
+- **P (repeat)** did nothing visible on a step already shown, which is what the code does.
+- **No text fields on the headset:** measurements use − and +, and typed text goes through the system keyboard, so the ring on a text field only applies on desktop.
+- **Gap:** Tab does nothing during the guide, and on the measurement screen it stays on the main panel. The assistant's Type and Ask buttons and the guide's dwell button cannot be reached from the keyboard.
+- **Untested:** a real keyboard or foot pedal, the system keyboard for client names, and a real headset.
+- The saved guide is back on the step it was on (Hem), with a new alignment.
+
+## Share page check (2026-12-23)
+- Scheduled run, Claude Code (Opus 5.6). No post added: none of the three candidates still open has 10 likes. Likes / comments: Threads Cloud Crystal 0 / 0, LinkedIn Agbada and Dashiki 2 / 0, Threads Agbada and Dashiki 1 / 0. One build post used since the Friday reset, so 1 slot is left.
+- The LinkedIn Cloud Crystal post now counts (+30). Its numbers on the portal were updated from 0 / 0 to 12 / 4 and saved. The other 5 counted posts are unchanged.
+
+## Tab reaches every panel (2026-12-23)
+
+- Asked: do the day's task (the Tab fix found by the keyboard check), then commit and push it when the emulator check passes, along with the rest of the project files.
+- Did (Claude Code, Opus 5.6): new `KeyboardNavigation` component. Tab and Shift+Tab now walk every usable control on the setup, guide and assistant panels, and Enter presses the focused button. It replaces the setup panel's own Tab code. The wrist menu is left out because it follows a hand and each of its commands has a key.
+- Verified: PlayMode 7/7 (one new test, `KeyboardNavigationSceneTests`), EditMode 237/237 with the golden snapshots unchanged. APK `build/outputs/tab-panels/ChalkLess.apk`, SHA-256 `d6321459…1b1502`. In the emulator with `pico-cli` and adb keys: Tab and Shift+Tab reach the assistant's Type button on the measurement screen and in the guide, Enter opens the system keyboard, typed text arrives, and Read is reachable. With Re-align focused, Backspace and Space each moved one step and did not press the button.
+- Mistake: a scripted run of Tabs ended on Delete in the saved clients list, and the next Enter removed the saved "Client 1" (Buba, saved 7 Dec) from the emulator's app data. Its values were not recorded anywhere, so it could not be restored. "Client 2" is intact and backed up. After that, focus was checked in a screenshot before pressing Enter on a list or menu screen.
+- Found, not fixed: Delete removes a saved client at once, with no confirmation. The first assistant request timed out after 25 s and the retry worked. The assistant's "No connection" message is cut off at the end.
+- Files added on the owner's request: `PortfolioAssets` (older screenshots and notes, marked as a snapshot) and the XR rig prefab as Unity re-saved it. Left out: the Unity crash recovery scene, `test-results.xml`, and settings files with only line-ending changes.
+- Also: wrote `docs/plans/video-script.md`, and read the updated Devpost rules. "Best XR App Port" is now four categories; Best XR Productivity & Tools Port fits ChalkLess. The Commander badge needs 600 points and a Devpost submission.
+- Untested: a physical keyboard on a real headset, and Fill form by keyboard.
