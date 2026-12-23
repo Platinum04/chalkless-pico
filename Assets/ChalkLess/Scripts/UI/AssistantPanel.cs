@@ -126,6 +126,9 @@ namespace ChalkLess.UI
             fillButton.gameObject.SetActive(showSuggestions);
             discardButton.gameObject.SetActive(showSuggestions || (mode == Mode.StepHelp && result.text.Length > 0));
             if (client == null) status.text = "Assistant not set up in this build";
+            // Messages use the whole row unless Discard or Fill form is there.
+            bool rowShared = fillButton.gameObject.activeSelf || discardButton.gameObject.activeSelf;
+            status.rectTransform.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, Pad, rowShared ? Inner - 232 : Inner);
         }
 
         private string Placeholder => mode == Mode.Measurements

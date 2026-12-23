@@ -532,3 +532,17 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Files added on the owner's request: `PortfolioAssets` (older screenshots and notes, marked as a snapshot) and the XR rig prefab as Unity re-saved it. Left out: the Unity crash recovery scene, `test-results.xml`, and settings files with only line-ending changes.
 - Also: wrote `docs/plans/video-script.md`, and read the updated Devpost rules. "Best XR App Port" is now four categories; Best XR Productivity & Tools Port fits ChalkLess. The Commander badge needs 600 points and a Devpost submission.
 - Untested: a physical keyboard on a real headset, and Fill form by keyboard.
+
+## Recorder test for the demo video (2026-12-23)
+
+- Did (Claude Code, Opus 5.6): compared ffmpeg window capture (`gfxcapture`, already installed) with `pico-cli capture record` in the emulator. OBS is not installed and was not tested.
+- Result: during a camera turn ffmpeg caught 15 different frames in one second, while PxrMetric reported the app at 12 to 17 FPS, so it keeps up with the emulator. `pico-cli capture record` stopped after 1.4 s of a 12 s take; earlier takes had about 3 frames a second. Chosen: ffmpeg.
+- Open: the emulator's own speed is now the limit. The test ran with about 1 GB of memory free and an 800 x 838 window. Emulator frame rates are not a headset measurement.
+
+## Delete asks first, assistant messages fit (2026-12-23)
+
+- Asked: fix both problems found during the Tab check.
+- Did (Claude Code, Opus 5.6): Delete in the saved clients list now turns the row into "Delete Client 3?" with Delete and Keep. Keep sits where the first Delete was and takes the keyboard focus, so a double press or double pinch keeps the client. Leaving the list cancels the question. The assistant's message now uses the full row when Discard and Fill form are hidden, and the connection message reads "No connection to the assistant. Try again, or carry on without it.", which also makes sense in the guide.
+- Verified: PlayMode 9/9 (two new tests in `PanelSafetySceneTests`; the delete test uses a temporary file), EditMode 237/237 with golden snapshots unchanged. One test failure on the way was the test pressing rows in no fixed order. APK `build/outputs/delete-confirm/ChalkLess.apk`, SHA-256 `aa270537…545184`. In the emulator, by keyboard: a double Enter kept a throwaway client, confirming deleted only that client, and "Client 2" was byte for byte unchanged. With Wi-Fi off, the whole connection message was readable.
+- Emulator trouble: with under 1 GB of PC memory free, the first boot froze PICO's system UI and needed a full restart. Later `pico-cli capture screenshot` hung, so the last pictures came from ffmpeg window capture.
+- Untested: the delete question with a pinch.

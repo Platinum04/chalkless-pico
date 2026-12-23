@@ -469,3 +469,7 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > commit and push the Tab fix when the emulator check passes , and add all the project , i will ask my teammate to hit the submit button , so whats next ?
 
 > i need a process on how to record and what to record sef
+
+> Fix both now
+
+> commit and push both fixes when the emulator check passes
