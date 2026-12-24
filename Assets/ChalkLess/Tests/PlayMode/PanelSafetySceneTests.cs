@@ -12,7 +12,7 @@ namespace ChalkLess.Tests
 {
     /// <summary>
     /// Opens the real scene and checks that Delete asks before it removes a saved client, and that the assistant's
-    /// messages are readable to the last word.
+    /// messages are readable to the last word and its answers keep the keyboard focus on its panel.
     /// </summary>
     public class PanelSafetySceneTests
     {
@@ -100,6 +100,85 @@ namespace ChalkLess.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator FocusReturnsWhenTheAssistantAnswers()
+        {
+            yield return OpenScene();
+            var panel = (MonoBehaviour)UnityEngine.Object.FindAnyObjectByType(Assistant);
+            // Nothing listens at this address, so the test never uses the real assistant.
+            var client = Type.GetType("ChalkLess.AssistantClient, Assembly-CSharp", true);
+            Assistant.GetField("client", Private).SetValue(panel, Activator.CreateInstance(client, Private, null,
+                new object[] { "https://127.0.0.1:1", "test-token-test-token" }, null));
+            Workspace.GetMethod("ChooseGarment", new[] { typeof(int) }).Invoke(workspace, new object[] { 0 });
+            yield return Frames();
+            var read = Control("sendButton");
+            var fill = Control("fillButton");
+            string first = (string)Workspace.GetMethod("MeasurementName").Invoke(workspace, new object[] { 0 });
+            string heard = "{\"unit\":\"cm\",\"values\":{\"" + first + "\":41}}";
+            var keyboardActive = Type.GetType("ChalkLess.UI.FocusRing, Assembly-CSharp", true).GetProperty("KeyboardActive");
+            try
+            {
+                keyboardActive.SetValue(null, true);
+                yield return Ask();
+                Assert.That(Selected(), Is.Null, "Read is off while the assistant answers");
+                Answer(heard);
+                yield return Frames();
+                Assert.That(Selected(), Is.EqualTo(fill), "the next Enter fills the form");
+
+                yield return Ask();
+                Answer("{\"unit\":\"cm\",\"values\":{}}");
+                yield return Frames();
+                Assert.That(Selected(), Is.EqualTo(read), "nothing to fill");
+
+                yield return Ask();
+                Answer(null);
+                yield return Frames();
+                Assert.That(Selected(), Is.EqualTo(read), "a failed request can be tried again");
+
+                yield return Ask();
+                var elsewhere = Find("Preview pattern");
+                Assert.That(elsewhere, Is.Not.Null);
+                Select(elsewhere);
+                Answer(heard);
+                yield return Frames();
+                Assert.That(Selected(), Is.EqualTo(elsewhere), "the tailor has moved on");
+
+                keyboardActive.SetValue(null, false);
+                yield return Ask();
+                Answer(heard);
+                yield return Frames();
+                Assert.That(Selected(), Is.Null, "after a pinch, no button waits for Enter");
+            }
+            finally
+            {
+                keyboardActive.SetValue(null, false);
+            }
+
+            GameObject Control(string field) => ((Component)Assistant.GetField(field, Private).GetValue(panel)).gameObject;
+
+            // Presses Read and holds the reply back, so the test decides when and what the assistant answers.
+            IEnumerator Ask()
+            {
+                Assistant.GetField("text", Private).SetValue(panel, "test");
+                yield return Frames();
+                Select(read);
+                Assistant.GetMethod("Send", Private).Invoke(panel, null);
+                panel.StopAllCoroutines();
+                yield return Frames();
+            }
+
+            void Answer(string body)
+            {
+                object fields = Assistant.GetMethod("MeasurementFields", Private).Invoke(panel, null);
+                object Item(string name) => fields.GetType().GetField(name).GetValue(fields);
+                Assistant.GetMethod("OnMeasurements", Private).Invoke(panel, new[]
+                {
+                    Assistant.GetField("mode", Private).GetValue(panel), Workspace.GetProperty("Garment").GetValue(workspace),
+                    body != null, body ?? "No connection", Item("Item1"), Item("Item2"), Item("Item3")
+                });
+            }
+        }
+
         private int Count => (int)Workspace.GetProperty("ClientCount").GetValue(workspace);
 
         /// <summary>The highest button with this name, so a list always gives its first row.</summary>
@@ -117,6 +196,10 @@ namespace ChalkLess.Tests
 
         private static GameObject Selected() => (GameObject)Events.GetProperty("currentSelectedGameObject")
             .GetValue(Events.GetProperty("current").GetValue(null));
+
+        private static void Select(GameObject target) =>
+            Events.GetMethod("SetSelectedGameObject", new[] { typeof(GameObject) })
+                .Invoke(Events.GetProperty("current").GetValue(null), new object[] { target });
 
         private IEnumerator OpenScene()
         {
