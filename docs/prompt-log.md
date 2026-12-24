@@ -473,3 +473,9 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Fix both now
 
 > commit and push both fixes when the emulator check passes
+
+> Start practice run
+
+> Fix the focus
+
+> Commit and push

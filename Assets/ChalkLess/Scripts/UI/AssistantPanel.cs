@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using ChalkLess.Core.Assistant;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ChalkLess.UI
@@ -37,6 +39,7 @@ namespace ChalkLess.UI
         private Mode mode = Mode.Hidden;
         private string text = string.Empty;
         private bool busy;
+        private bool returnFocus;
         private SuggestedMeasurement[] suggestions;
         private string suggestionsFor;
 
@@ -129,6 +132,21 @@ namespace ChalkLess.UI
             // Messages use the whole row unless Discard or Fill form is there.
             bool rowShared = fillButton.gameObject.activeSelf || discardButton.gameObject.activeSelf;
             status.rectTransform.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left, Pad, rowShared ? Inner - 232 : Inner);
+            if (returnFocus && !busy) ReturnFocus();
+        }
+
+        /// <summary>
+        /// Read and Ask are switched off while the assistant answers, which drops the keyboard focus. Once the answer is
+        /// here, focus goes to Fill form, or back to the button that was pressed when there is nothing to fill. If the
+        /// tailor has moved on, by Tab or by hand, their place is left alone.
+        /// </summary>
+        private void ReturnFocus()
+        {
+            returnFocus = false;
+            var events = EventSystem.current;
+            if (events == null || events.currentSelectedGameObject != null || !FocusRing.KeyboardActive) return;
+            bool canFill = fillButton.gameObject.activeSelf && Array.Exists(suggestions, item => item.ValueCm != null);
+            (canFill ? fillButton : sendButton).Select();
         }
 
         private string Placeholder => mode == Mode.Measurements
@@ -138,6 +156,7 @@ namespace ChalkLess.UI
         private void Switch(Mode next)
         {
             mode = next;
+            returnFocus = false;
             keyboard = null;
             text = string.Empty;
             field?.SetTextWithoutNotify(string.Empty);
@@ -161,6 +180,8 @@ namespace ChalkLess.UI
         private void Send()
         {
             if (client == null || busy || text.Trim().Length == 0 || mode == Mode.Hidden) return;
+            var events = EventSystem.current;
+            returnFocus = events != null && events.currentSelectedGameObject == sendButton.gameObject;
             busy = true;
             suggestions = null;
             result.text = string.Empty;

@@ -546,3 +546,18 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Verified: PlayMode 9/9 (two new tests in `PanelSafetySceneTests`; the delete test uses a temporary file), EditMode 237/237 with golden snapshots unchanged. One test failure on the way was the test pressing rows in no fixed order. APK `build/outputs/delete-confirm/ChalkLess.apk`, SHA-256 `aa270537…545184`. In the emulator, by keyboard: a double Enter kept a throwaway client, confirming deleted only that client, and "Client 2" was byte for byte unchanged. With Wi-Fi off, the whole connection message was readable.
 - Emulator trouble: with under 1 GB of PC memory free, the first boot froze PICO's system UI and needed a full restart. Later `pico-cli capture screenshot` hung, so the last pictures came from ffmpeg window capture.
 - Untested: the delete question with a pinch.
+
+## Practice run of the Buba demo (2026-12-23)
+
+- Asked: a full practice run before filming.
+- Did (Claude Code, Opus 5.6): ran the video script by keyboard in PICO Emulator 6.3 on the committed build (SHA-256 `aa270537…545184`): style list, Buba, one measurement by hand, three through the assistant, fabric length, preview, corners, 10 cm square, Lock, all seven guide steps, stitch lines off and on, Cutting complete. Used `pico-cli` to start the emulator, launch the app and tilt the camera.
+- Result: every screen worked and the app did not crash. Saved clients are unchanged. The assistant filled Neck, Shoulder and Top length and left the other values alone.
+- Found: (1) PxrMetric mostly reported 2 to 7 FPS with about 1 GB of PC memory free and Chrome open, too slow to film. This is the emulator on this PC, not a headset measurement. (2) After Read, the keyboard focus is lost and Tab starts again at the first control; Shift+Tab goes straight to Fill form. (3) PICO's system keyboard stopped responding four times and never showed, though typed text arrived. (4) With the test sizes, the layout is longer than the set fabric, so the fabric length needs raising first. (5) With the camera tilted 25 degrees down, the guide panel is partly hidden by the table edge.
+- Untested: hand input, and the assistant's answer time.
+
+## Focus stays with the assistant (2026-12-23)
+
+- Asked: fix the lost keyboard focus after Read, found in the practice run.
+- Did (Claude Code, Opus 5.6): when the assistant answers, focus now goes to Fill form. If there is nothing to fill, or the request failed, it goes back to Read. Ask in the guide uses the same code and returns to Ask. If the tailor has moved to another control, or last used a pinch, nothing is selected for them. Fill form still needs its own press.
+- Verified: PlayMode 10/10 (one new test in `PanelSafetySceneTests`, which never contacts the real assistant), EditMode 237/237 with golden snapshots unchanged. APK `build/outputs/read-focus/ChalkLess.apk`, SHA-256 `8eed19b6…8ac55a`. In the emulator with `pico-cli` and adb keys: Read, then Enter on Fill form set Neck 41, Shoulder 47 and Top length 72 and left Chest and Sleeve length alone. With Wi-Fi off, the focus came back to Read. Saved clients are unchanged.
+- Untested: Ask in the guide in the emulator, and hand input.
