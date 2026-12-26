@@ -633,3 +633,12 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Found (Claude Code, Opus 5.6): the public `chalkless-lens` repo already had all 16 styles working on 17 November, the day before the competition opened. The first Unity commit is 19 November and the PICO port starts on 2 December. The rules treat that as an existing project ported from another XR platform.
 - Did: corrected the README, which said the Quest app was developed before 18 November. On the Devpost draft, replaced the old "Best XR App Port" with "Best XR Productivity & Tools Port: Emulator Project" and corrected the origin in the story and the port answer. Not submitted.
 - Not changed: `CLAUDE.md` and `AGENTS.md` still say the history before 18 November is the Quest app.
+
+## Demo video on YouTube and v0.6.0-interim (2026-12-26)
+
+- Asked: upload the demo video to YouTube, publish a new APK release, and use the Gemini key from the owner's older PatternFit project if possible.
+- Video (Claude Code, Opus 5.6, in the owner's Chrome): uploaded the captioned 2:41 demo as public, not made for kids: https://youtu.be/nWJpE1huE-Y. YouTube's checks found no issues. The link is saved on the Devpost draft, which now shows 4 of 5 steps done. Not submitted.
+- Release: built `build/outputs/release-060/ChalkLess.apk` (SHA-256 `7dfa9304…f25571`) without `ChalkLessAssistant.json`, then put the file back. Published as https://github.com/Platinum04/chalkless-pico/releases/tag/v0.6.0-interim; GitHub's copy has the same SHA-256. A search of both APKs found the assistant token in the test build and not in this one.
+- Verified in PICO Emulator 6.3: installs, launches, aligns, locks and steps through the guide, with no drift line and no crash. The assistant panel says it is not set up in this build. Saved clients are unchanged.
+- Not done: the PatternFit key was not used. It has been in a public repo's history since March 2026, so it counts as leaked and should be deleted. A new key could be used on the proxy instead.
+- Untested: any real headset.
