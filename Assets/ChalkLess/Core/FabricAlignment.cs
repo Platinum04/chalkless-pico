@@ -168,14 +168,18 @@ namespace ChalkLess.Core
 
         private double exceededFor;
 
-        public DriftStatus Update(FabricPose locked, FabricPose? observed, double deltaSeconds)
+        public DriftStatus Update(FabricPose locked, FabricPose? observed, double deltaSeconds) =>
+            Update(observed == null ? (double?)null : FabricAlignment.MaxCornerDisplacementMm(locked, observed.Value), deltaSeconds);
+
+        /// <param name="displacementMm">Largest corner movement since Lock, or null when it cannot be observed.</param>
+        public DriftStatus Update(double? displacementMm, double deltaSeconds)
         {
-            if (observed == null)
+            if (displacementMm == null)
             {
                 exceededFor = 0;
                 return DriftStatus.Unverified;
             }
-            if (FabricAlignment.MaxCornerDisplacementMm(locked, observed.Value) <= ThresholdMm)
+            if (displacementMm.Value <= ThresholdMm)
             {
                 exceededFor = 0;
                 return DriftStatus.Ok;

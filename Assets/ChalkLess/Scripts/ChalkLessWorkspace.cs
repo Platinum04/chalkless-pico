@@ -85,9 +85,25 @@ namespace ChalkLess
         public bool CanLockAlignment => CanCheckSquare && alignment.ScaleChecked;
         public bool CanEditAlignment => !PickingCorners;
         public string CornerHint { get; private set; }
-        // Lock needs the corners and the 10 cm square, so say what was checked. Nothing watches the fabric after Lock
-        // yet (no tracked observation on the virtual table), so the tailor is told to re-align if it moves.
-        public string AlignmentNotice => Locked ? "Locked • corners and 10 cm square checked. Re-align (R) if the fabric moves." : "";
+        private FabricDriftWatch drift;
+        /// <summary>The pattern has moved since Lock. The guide stops at this step until the tailor re-aligns.</summary>
+        public bool DriftWarning => Locked && step != Calibrating && drift?.Status == DriftStatus.Warning;
+        // The watch sees the pattern move in the room, never the cloth itself, so the tailor still re-aligns if that slips.
+        public string AlignmentNotice => !Locked ? ""
+            : DriftWarning ? $"Pattern moved {drift.MovedMm:0} mm since Lock. Press R to re-align."
+            : drift?.Status == DriftStatus.Unverified ? "Position not verified. Check the corners, or press R to re-align."
+            : "Locked • square checked, pattern steady. Press R if the fabric itself moves.";
+
+        private void WatchForDrift()
+        {
+            if (!Locked || step == Calibrating) return;
+            bool warned = DriftWarning;
+            drift.Tick(Time.unscaledDeltaTime);
+            if (warned == DriftWarning) return;
+            visibleStep = int.MinValue; // redraw, so the cut line dims or lights up again
+            Debug.Log(DriftWarning ? $"ChalkLess: pattern moved {drift.MovedMm:0.0} mm since Lock, guide stopped."
+                : "ChalkLess: drift warning cleared.", this);
+        }
 
         public void BeginCornerPick()
         {
@@ -299,6 +315,7 @@ namespace ChalkLess
             }
 
             previousAlignment = null;
+            if (verified) drift.Begin();
             StopCornerPick();
             calibrationRuler.SetActive(false);
             step = verified ? afterCalibration : cancelCalibration;
@@ -354,6 +371,7 @@ namespace ChalkLess
                 case GuideCommand.Next:
                 case GuideCommand.Back:
                     if (lastStepCommandFrame == Time.frameCount) return;
+                    if (command == GuideCommand.Next && DriftWarning) return;
                     lastStepCommandFrame = Time.frameCount;
                     if (command == GuideCommand.Next) AdvanceGuide();
                     else GoBackInGuide();
@@ -407,6 +425,7 @@ namespace ChalkLess
         public string GuideStepName => !IsGuideVisible ? string.Empty : CanAdvance ? Steps[step] : "Guide complete";
 
         public string GuideLegend => !CanAdvance ? string.Empty
+            : DriftWarning ? "Stop · The pattern has moved"
             : referenceStyle != null ? "Sample only · Not a cutting template"
             : step == 0 ? "Fabric setup · Do not cut"
             : step == 1 ? "Measure only · Do not cut"
@@ -607,6 +626,9 @@ namespace ChalkLess
             fabric = new FabricSize(PlayerPrefs.GetFloat(FabricWidthKey, (float)StandInFabric.WidthCm),
                 PlayerPrefs.GetFloat(FabricLengthKey, (float)StandInFabric.LengthCm));
             ApplyFabricObject();
+            // Tracked poses are relative to the rig's camera offset, so that is the room frame.
+            drift = new FabricDriftWatch(fabricObject, !headset ? null
+                : rig.CameraFloorOffsetObject ? rig.CameraFloorOffsetObject.transform : rig.transform);
             clients = ClientProfiles.Load();
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
             var markTexture = new Texture2D(1, 8, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
@@ -699,6 +721,7 @@ namespace ChalkLess
 
         private void OnDestroy()
         {
+            drift?.Dispose();
             if (cuttingPanel != null) Destroy(cuttingPanel);
             if (setupPanel != null) Destroy(setupPanel);
             if (lineMaterial != null) Destroy(lineMaterial);
@@ -726,9 +749,11 @@ namespace ChalkLess
                 float aspect = workspaceCamera.pixelWidth / (float)Mathf.Max(1, workspaceCamera.pixelHeight);
                 workspaceCamera.orthographicSize = Mathf.Max(0.69f, 1.03f / Mathf.Max(0.01f, aspect));
             }
+            WatchForDrift();
             if (visibleStep == step) return;
             visibleStep = step;
             bool measured = referenceStyle == null;
+            bool stopped = DriftWarning;
             for (int index = 0; index < patternGuides.childCount; index++)
             {
                 var group = patternGuides.GetChild(index);
@@ -755,7 +780,7 @@ namespace ChalkLess
                     }
                     bool stitch = path.name == "Stitch";
                     line.enabled = !stitch || (showStitches && index == step);
-                    bool active = index == step;
+                    bool active = index == step && !stopped;
                     line.startColor = line.endColor = active
                         ? (stitch ? Palette.Stitch : index == 1 ? Palette.Measure : Palette.Active)
                         : index < step ? Palette.Done : Palette.Upcoming;

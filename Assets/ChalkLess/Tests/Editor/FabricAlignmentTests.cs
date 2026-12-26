@@ -219,6 +219,17 @@ namespace ChalkLess.Core.Tests
         }
 
         [Test]
+        public void MeasuredDisplacementFollowsTheSameRules()
+        {
+            var m = new DriftMonitor();
+            Assert.That(m.Update(5.0, 1), Is.EqualTo(DriftStatus.Ok));
+            Assert.That(m.Update(5.1, 0.4), Is.EqualTo(DriftStatus.Drifting));
+            Assert.That(m.Update((double?)null, 0.1), Is.EqualTo(DriftStatus.Unverified), "losing sight of it is never ok");
+            Assert.That(m.Update(5.1, 0.4), Is.EqualTo(DriftStatus.Drifting), "the hold time starts again");
+            Assert.That(m.Update(5.1, 0.1), Is.EqualTo(DriftStatus.Warning));
+        }
+
+        [Test]
         public void SmallYawIsCaughtAtTheFarCorner()
         {
             // 0.3° about the near-left corner: near edge moves < 6 mm but the far-right corner moves > 5 mm.
