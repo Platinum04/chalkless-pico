@@ -479,3 +479,11 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > Fix the focus
 
 > Commit and push
+
+> aside recording what do we have to to
+
+> Yes, do both
+
+> yo whats good , where aare we , lets cook !!!!!
+
+> i thought we are done with lift ready ? , wait for it to finish then we move to pico fully , in the mean tim e, continue pico stuff
