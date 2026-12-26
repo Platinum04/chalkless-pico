@@ -497,3 +497,14 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > will i get claude if i get to teh next badge ??
 
 > so should i ask my team mate to click submit ??  and i can jiust update later ?
+
+> Switch it off
+> Disable stick turn and movement, test it in the emulator, and leave the rest alone
+
+> yeah , i am on my pc now
+
+> what else ?
+
+> can you record a clean demo video please ?
+
+> okay , now lets add to devpost , do i need to add  it to youtube first ?? , noel ets push to github , push whats neccessary to devpost and whats our leaderboard stand ??

@@ -592,3 +592,20 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Found: (1) The rig from the XRI Starter Assets still turns and moves with the controller stick. A bump on the stick would shift the pattern. The warning now catches it, but switching that movement off would be better. (2) `pico-cli app-function view recenter` is not supported on the emulator image.
 - Untested: small, slow drift in the emulator (only the tests cover the 5 mm limit), the message after a recentre, and any real headset. The app can't see the cloth itself slip.
 - Leaderboard, socials and Discord were read only. Nothing was posted.
+
+## Stick turn and movement off (2026-12-26)
+
+- Asked: switch off stick turn and movement, test it in the emulator, and leave the rest alone.
+- Did (Claude Code, Opus 5.6): on the headset, `ChalkLessWorkspace` now switches off the three parts of the XRI starter rig that turn or slide the view with the controller stick (move, smooth turn, snap turn). Nothing else on the rig changed.
+- Verified: PlayMode 13/13 (one new test, `StickCannotTurnOrMoveTheRig`), EditMode 238/238 with golden snapshots unchanged. APK `build/outputs/stick-off/ChalkLess.apk`, SHA-256 `e4835de0…0524b0`. In PICO Emulator 6.3 with `pico-cli` and adb keys the app starts, aligns, locks and steps back through the guide with "pattern steady" showing. Saved clients are unchanged.
+- Stick test in the emulator, with its controller keys: right stick left, right, down and up, then left stick forward, left and back. No drift warning and the pattern stayed in place. Before this change, one push of the right stick moved it 1087.8 mm. The right controller's keys were confirmed to reach the app. The left controller has no ChalkLess button to confirm that with, so for the left stick the scene test is the stronger proof.
+- Found, not changed: the same rig has a Jump on the right A button, which ChalkLess uses for Next. One press of A moved the guide on a step and also threw the view up. The log read "pattern moved 1385.0 mm since Lock, guide stopped", and the table stayed about 1.4 m too low, because gravity is off and nothing brings the view back down.
+- Untested: any real headset.
+
+## Demo video recorded (2026-12-26)
+
+- Asked: record a clean demo video.
+- Did (Claude Code, Opus 5.6): drove the stick-off build in PICO Emulator 6.3 with adb keys, framed the shots with `pico-cli capture camera move`, and recorded the emulator window with ffmpeg. Cut the clips into one 1080p video of 2:41 with captions, two text cards about the AI build, and an end card. No music, no AI-generated footage. The assistant's answer in the video is a real reply from the live proxy.
+- Files (not in git): `build/outputs/demo-video/ChalkLess-demo-1080p.mp4`, `voice-over.txt` with timings, and `make_video.py`, which rebuilds the video from the clips.
+- Verified: checked frames from the start to the end of the video, the caption against the picture in each guide and alignment shot, and that the file plays through without errors. Saved clients are unchanged.
+- Left for the owner: the voice-over and the YouTube upload. The build section uses text cards instead of the terminal footage in the script.
