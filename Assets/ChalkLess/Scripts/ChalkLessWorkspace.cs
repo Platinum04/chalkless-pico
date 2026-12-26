@@ -94,6 +94,20 @@ namespace ChalkLess
             : drift?.Status == DriftStatus.Unverified ? "Position not verified. Check the corners, or press R to re-align."
             : "Locked • square checked, pattern steady. Press R if the fabric itself moves.";
 
+        /// <summary>
+        /// The XRI starter rig turns and slides the view with the controller stick, which would carry the pattern off
+        /// the real fabric. The tailor walks around the table instead.
+        /// </summary>
+        public static void StopStickMovement(GameObject rig)
+        {
+            foreach (var move in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider>(true))
+                move.enabled = false;
+            foreach (var turn in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.ContinuousTurnProvider>(true))
+                turn.enabled = false;
+            foreach (var turn in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.SnapTurnProvider>(true))
+                turn.enabled = false;
+        }
+
         private void WatchForDrift()
         {
             if (!Locked || step == Calibrating) return;
@@ -605,6 +619,7 @@ namespace ChalkLess
                 // the table vanishes overhead (seen in the PICO emulator). The tailor stands still.
                 foreach (var gravity in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity.GravityProvider>(true))
                     gravity.useGravity = false;
+                StopStickMovement(rig.gameObject);
                 EnablePassthrough(rig.Camera);
                 StartCoroutine(PlaceTableInFrontOfUser(rig.Camera.transform));
             }

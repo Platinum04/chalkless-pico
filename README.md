@@ -135,7 +135,7 @@ unity test --mode EditMode
 unity test --mode PlayMode
 ```
 
-On 26 December 2026, all 238 EditMode and 12 PlayMode tests passed. Snapshot tests cover the default draft of every style, so a pattern can't change without a test failing.
+On 26 December 2026, all 238 EditMode and 13 PlayMode tests passed. Snapshot tests cover the default draft of every style, so a pattern can't change without a test failing.
 
 ## How it was built with AI
 

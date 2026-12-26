@@ -109,6 +109,24 @@ namespace ChalkLess.Tests
             }
         }
 
+        // A bump on the controller stick must not carry the pattern off the fabric.
+        [UnityTest]
+        public IEnumerator StickCannotTurnOrMoveTheRig()
+        {
+            yield return SceneManager.LoadSceneAsync(Scene);
+            yield return null;
+            // The rig is parked on desktop, so look for it among the inactive objects too.
+            var rig = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include)
+                .Single(item => item.name == "XR Origin (XR Rig)").gameObject;
+            var stick = rig.GetComponentsInChildren<Behaviour>(true).Where(item => item.GetType().Name
+                is "DynamicMoveProvider" or "ContinuousTurnProvider" or "SnapTurnProvider").ToArray();
+            Assert.That(stick.Select(item => item.GetType().Name), Is.EquivalentTo(
+                new[] { "DynamicMoveProvider", "ContinuousTurnProvider", "SnapTurnProvider" }));
+
+            Workspace.GetMethod("StopStickMovement").Invoke(null, new object[] { rig });
+            Assert.That(stick.Where(item => item.enabled), Is.Empty);
+        }
+
         // With a headset room but no head tracking there is nothing to compare against, so it must never read as steady.
         [Test]
         public void NoHeadTrackingIsUnverified()
