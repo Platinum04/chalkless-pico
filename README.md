@@ -1,185 +1,173 @@
 # ChalkLess: Cut right the first time
 
-**Mixed-reality garment drafting and cutting guidance for tailors and dressmakers.**
+**A mixed-reality cutting guide for tailors. See the full-size sewing pattern on your fabric, then cut, without paper or chalk.**
 
-Transferring a pattern to fabric takes time. It also leaves room for mistakes: a misplaced fold, a missed seam allowance, or a cut on the wrong line can cost a piece of cloth. ChalkLess aims to put the pattern at real size on the worktable and make the next action clear without taking the tailor’s eyes off the fabric.
+A lot of tailors still draw every pattern by hand, then chalk it onto the cloth. A misplaced fold or a missed seam allowance can ruin the piece. ChalkLess drafts the pattern from the client's measurements, puts it on the cutting table at real size, and guides the cut one step at a time. The app guides. The tailor decides every cut.
 
-This repository is the **PICO port** of ChalkLess, built for the PICO Space Program "Build with AI" competition (Unity track). It targets PICO OS 6 and runs in the official PICO Emulator 6.3. The port is in progress; see [Where the Unity build stands](#where-the-unity-build-stands).
+This is the **PICO port** of ChalkLess, built for the PICO Space Program "Build with AI" competition (Unity track). It runs on PICO OS 6 in the official PICO Emulator 6.3. It has not been tested on a headset or used to cut real fabric yet.
 
-**Latest:** a webcam-tracked right-hand pinch advanced the cutting guide in the PICO Emulator. Read the [devlog](docs/devlog/2026-12-14-first-pinch-on-pico.md).
-
-| Fabric alignment, PICO Emulator | Guide after a hand pinch, PICO Emulator | Buba cutting guide, Unity Play Mode |
+| Choose a garment | Check what the assistant read | Cut one edge at a time |
 | --- | --- | --- |
-| ![Align the fabric panel in the PICO Emulator](docs/media/05-pico-emulator-fabric-realignment.png) | ![Measure step after a right-hand pinch](docs/media/06-pico-emulator-guide-after-pinch.png) | ![Neckline cutting step for the Buba](docs/media/04-unity-play-mode-buba-cutting-guide.png) |
+| ![Garment panel with eight styles in the PICO Emulator](docs/media/07-pico-emulator-garments.png) | ![Measurement form beside the assistant, with Fill form highlighted](docs/media/08-pico-emulator-assistant.png) | ![Full-size Buba pattern on the virtual fabric, with the neckline highlighted](docs/media/09-pico-emulator-buba-on-fabric.png) |
 
-### Background
+All three pictures are cropped captures from the PICO Emulator.
 
-ChalkLess began as a Meta Quest app, developed before November 18, 2026. This repository carries that history forward and ports the app to PICO.
+## What it does
 
-## The tailoring workflow
+1. **Pick a style and enter measurements.** Values are in centimetres. ChalkLess flags values outside the expected range and never changes one for you.
+2. **Type them instead, if you like.** Write "neck 41, shoulder 47, top length 72" and the assistant suggests values. Nothing goes into the form until you press **Fill form**.
+3. **Review the layout.** See the pieces on your fabric size. Turn, mirror or move them before you start.
+4. **Line it up.** Mark two corners of the fabric, nudge by the millimetre, check the 10 cm square with your own tape, then lock.
+5. **Follow the guide.** One step is highlighted at a time. Solid lines are cuts, dashed lines are stitches. Nothing moves on until you say so.
+6. **Finish.** See the list of pieces and a suggested sewing order.
 
-1. **Choose a garment.** Pick a style and enter the client's measurements manually. The headset does not measure the client.
-2. **Prepare the fabric.** Find the worktable, fold the cloth as directed, and align the full-size pattern with the fold and grain. Manual positioning is planned as a fallback to detection.
-3. **Follow the cutting sequence.** Focus on one edge at a time. The solid line is the cut; the dashed line is the stitch. The pattern accounts for allowances at neck, body and hem edges. Fold and measurement guides are not cuts.
-4. **Review the pieces.** Check the pieces against a final summary. Any fabric-saving figure is an estimate until validated against real cuts.
+You can also ask the assistant about the step you are on. It answers from the current cutting plan. It never changes a measurement or a pattern line.
 
-This is the intended workflow for Unity; not all steps are implemented there yet.
+## The 16 styles
 
-## The 16-style collection
+All 16 can be picked, measured and followed step by step in the app.
 
-The table shows the full collection planned for Unity. The current Editor preview supports Buba; the other 15 styles are planned.
+| West African | Dresses and skirts | Tailoring and trousers |
+| --- | --- | --- |
+| Buba | A-line dress | Suit |
+| Agbada | Sheath dress | Blazer |
+| Dashiki | Wrap dress | Ladies' corset |
+| Long-sleeve kaftan | Maxi gown | Palazzo trousers |
+| Short-sleeve kaftan | Wrap skirt | Joggers |
+| Bubu gown | | |
 
-| Style | What the guide covers |
-| --- | --- |
-| Buba | Top with separate front and back folds, neckline, sleeves and hem |
-| Agbada | Wide robe, sleeve openings and an embroidery-panel guide |
-| Dashiki | V-neck, yoke guide, sleeves and side seams |
-| Long-sleeve kaftan | Neck placket, long sleeves and side slit |
-| Short-sleeve kaftan | Neck placket, short sleeves and side slit |
-| Bubu | Loose gown with an integrated shoulder-and-sleeve outline |
-| Suit | Jacket and trousers, including lapel, collar and waistband |
-| Blazer | Lapel, front and back, and two-piece sleeves |
-| Joggers | Front and back legs, waistband and cuffs |
-| Palazzo trousers | Wide front and back legs and waistband |
-| A-line dress | Armholes, flared sides and hem |
-| Sheath dress | Fitted sides, waist dart marks and hem |
-| Wrap dress | Back, overlapping front, sleeves and tie |
-| Maxi gown | Bodice and full-length skirt |
-| Corset | Six-panel draft with grainline guides |
-| Wrap skirt | Waistband, wrap edges and hem |
-
-## Where the Unity build stands
-
-| Area | Status |
-| --- | --- |
-| Drafting and construction | Buba is implemented in pure C# with sleeve matching, separate cut and stitch paths, joined allowances and fold clipping. The other 15 recipes are not yet implemented. |
-| Editor preview | A top-down stand-in shows the generated Buba lay at scale and lets you move through its seven steps. |
-| PICO build | PICO OS 6 Unity SDK (`com.bytedance.pico.xr`) on OpenXR. The Android build installs, launches and renders in the official PICO Emulator 6.3. |
-| Placement and alignment | Virtual table fallback in the emulator, two-corner fabric alignment, mm nudge, Lock, one-tap Re-align and a 10 cm test square. Live drift detection is not yet implemented. |
-| Commands and input | One command system (Next, Back, Repeat, Toggle stitch lines, Toggle labels, Re-align, Menu, Hide all) shared by keyboard / foot pedal, hand pinch-and-hold, fingertip poke, a left-wrist menu and opt-in head dwell. Gestures pause during cut steps. A right-hand pinch advancing a step is verified in the emulator with webcam hand simulation; poke, wrist menu and dwell still need a tracked-input pass. |
-| AI assistant | Planned: voice/text measurement entry for the tailor to confirm, and step help from the current cutting plan, through a proxy (no API key in the APK). |
-| Tailor pilot | Fit, tracking, readability, comfort and fabric savings still need to be tested with real cloth and real cutting workflows. |
-
-The overlay supports the tailor’s judgement; it does not replace checking measurements, fit, grain or alignment before cutting.
-
-## Run the Editor preview
-
-1. Open the project in **Unity 6000.6.9f1** and let Package Manager resolve dependencies.
-2. Choose **ChalkLess → Buba Stand-In**. No headset or Play Mode is required.
-3. Use **Back**, **Next**, or the arrow keys to walk through fold, measure, neckline, shoulder, sleeve, side seam and hem.
-
-The stand-in uses a **180 × 90 cm** table and **150 × 80 cm** fabric. The default Buba draft is **105 × 70 cm** before seam allowances. For Android development, install **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK** for this Editor through Unity Hub.
+**Buba is the reference draft.** Treat the other 15 as development drafts that still need a tailor's review, and sew a toile (a test garment in cheap cloth) before cutting good fabric.
 
 ## Test it in 5 minutes
 
-For judges and testers. You need the official PICO Emulator 6.3 and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli). No Unity install and no headset.
+For judges and testers. You need the official PICO Emulator 6.3 and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli). You don't need Unity or a headset.
 
 1. Download `ChalkLess.apk` from the [latest release](https://github.com/Platinum04/chalkless-pico/releases/latest).
-2. Start the emulator and install the app:
+2. Start the emulator:
    ```powershell
    pico-cli emulator start
+   ```
+3. **Wait until the PICO home screen appears**, then install and open the app:
+   ```powershell
    pico-cli app install --replace ChalkLess.apk
    pico-cli app launch com.platinum04.chalkless
    ```
-   Wait for the emulator to finish booting before you launch. The app opens on **Choose a garment** in front of a virtual table with fabric.
-3. Walk the demo path with the keyboard (leave about a second between keys):
-   - **Tab** moves the highlight on the panel. Tab to **Resume guide** and press **Enter**.
-   - **Align the fabric:** press **C**, then **Enter** twice to mark the two near corners. Press **V** once you have checked the 10 cm square, then **L** to lock.
-   - **Cutting guide:** the Buba pattern lies full size on the fabric. Look down to see it all. **Space** goes to the next step, **Backspace** goes back, **T** toggles stitch lines, **R** re-aligns.
-4. Optional: try a hand pinch with the webcam hand simulation, as described below.
+   If the screen stays black, home was not ready. Close the app and launch it again.
+4. Click the emulator window and use the keyboard. **Tab** moves the highlight, **Shift+Tab** moves it back, and **Enter** presses the highlighted button.
 
-If keys do nothing, click the emulator window so ChalkLess has focus, or send them with adb as shown at the end of [Controls](#controls).
+| Screen | What to do |
+| --- | --- |
+| Choose a garment | Press **Tab** to highlight **Buba**, then **Enter**. |
+| Measurements | The form already has example values. Tab to **Preview pattern**, then **Enter**. |
+| Review layout | Tab to **Start cutting**, then **Enter**. |
+| Align the fabric | Press **C**, then **Enter** twice to mark the two corners. Press **V** to confirm the 10 cm square, then **L** to lock. |
+| Cutting guide | Press **Space** for the next step and **Backspace** to go back. **T** turns the stitch lines off and on. Buba has seven steps. |
 
-## Run in the PICO Emulator
+Look down to see the whole pattern on the table. After your first run, the garment screen also shows **Resume guide**, which takes you back to where you stopped.
 
-Requires Unity 6000.6.9f1 with Android Build Support, and [PICO CLI](https://www.npmjs.com/package/@picoxr/pico-cli) with the official PICO Emulator 6.3.
-
-```powershell
-pico-cli emulator start
-unity build --profile "Android™"
-pico-cli app install --replace <path-to-apk>
-pico-cli app launch com.platinum04.chalkless
-```
-
-There are no real tables in the emulator, so ChalkLess places a virtual table and fabric in front of you. Hands come from the emulator's webcam hand simulation; a controller is optional.
-
-To use your hands in the emulator:
-1. Switch the emulator to eye-hand input: `pico-cli emulator input mode eye_hand`.
-2. Click the camera icon at the far right of the emulator's bottom toolbar to start webcam hand tracking.
-3. Open **Hand Tracking Debug** from the emulator's settings and wait until your hand shows as **Normal** before you pinch. Good light and a hand well inside the webcam frame help; the emulator can lose a hand mid-test.
+The assistant is optional and needs an internet connection. If its panel says "Assistant not set up in this build", that APK was made without the setup file. Everything else still works.
 
 ## Controls
 
-Every command has a keyboard key, so a USB foot pedal that sends keys works too.
+Every guide command has a key, so a USB foot pedal that sends keys should work too.
 
-| Command | Keyboard / pedal | Hands |
+| Command | Keyboard or pedal | Hands |
 | --- | --- | --- |
-| Next step | Space or → | Pinch and hold, right hand; or poke Next |
-| Back | Backspace or ← | Pinch and hold, left hand; or poke Back |
+| Next step | Space or → | Pinch and hold with the right hand, poke **Next**, or wrist menu |
+| Back | Backspace or ← | Pinch and hold with the left hand, poke **Back**, or wrist menu |
 | Repeat step | P | Wrist menu |
-| Toggle stitch lines | T | Wrist menu |
-| Toggle labels | L | Wrist menu |
-| Re-align fabric | R | Re-align button on the panel |
-| Menu (pause) | M | Wrist menu |
-| Hide all guidance | H | — |
+| Stitch lines on or off | T | Wrist menu |
+| Labels on or off | L | Wrist menu |
+| Re-align fabric | R | **Re-align** on the panel |
+| Pause menu | M | Wrist menu |
+| Hide all guidance | H | None |
 
-**Hands-free options:**
-- **Wrist menu:** turn your left palm up in front of you and a small menu appears above the wrist (Back, Repeat, Next, Stitches, Labels, Pause). Poke a button with your right index finger.
-- **Poke:** press Back or Next on the guide panel with a fingertip.
-- **Head dwell (opt-in):** switch on **Dwell** on the guide panel, then look at a button for 1.25 s.
+- **Wrist menu:** turn your left palm up and poke a button with your right index finger.
+- **Head dwell:** turn on **Dwell** on the guide panel, then look at a button for 1.25 seconds.
+- **While cutting:** hand gestures pause on every cut step, so your scissor hand can't skip one. Use the keyboard or a pedal there.
 
-During a cut step, every hand gesture (pinch, poke, wrist menu and dwell) is paused so the scissor hand never triggers a command. Use the keyboard or pedal there. In the emulator only the right-hand pinch is verified so far; the other hand inputs still need a tracked-hand test.
+To try hands in the emulator, run `pico-cli emulator input mode eye_hand`, then click the camera icon at the right end of the bottom toolbar. Wait until **Hand Tracking Debug** shows your hand as **Normal** before you pinch.
 
-To send keys to ChalkLess in the emulator, close any PICO system panel first and check that ChalkLess has focus on display 0 (`adb shell dumpsys input` lists it under `FocusedWindows: displayId=0`). Then send one key at a time to that display, for example `adb shell input keyboard -d 0 keyevent KEYCODE_SPACE`. ChalkLess handles one command per frame, so leave about a second between keys.
+<details>
+<summary>Keys do nothing?</summary>
 
-## Run the tests
+Close any PICO system panel and click the emulator window so ChalkLess has focus. You can also send keys with adb, for example:
+
+```powershell
+adb shell input keyboard -d 0 keyevent KEYCODE_SPACE
+```
+
+The emulator can run slowly on a busy computer. Leave about a second between keys and close other heavy apps.
+</details>
+
+## What works today
+
+| Area | Status |
+| --- | --- |
+| PICO build | Works in PICO Emulator 6.3, on the PICO OS 6 Unity SDK and OpenXR. |
+| Drafting and layout | Works for all 16 styles, with separate cut and stitch lines, fold and grain marks, and piece labels. Notches are on Buba, Agbada and Dashiki. |
+| Alignment | Two-corner alignment, millimetre nudge, 10 cm square, Lock and Re-align work on the emulator's virtual table. |
+| Keyboard | Checked in the emulator with Buba, from the garment screen to **Cutting complete**. |
+| Hands | Right-hand pinch for Next is confirmed with the emulator's webcam hands. Left-hand pinch, poke, wrist menu and dwell are built but still need testing. |
+| Assistant | Typed measurements and step help work. It runs on Llama 3.3 70B through Cloudflare Workers AI. Voice input is not built. |
+| Drift warning | Not live yet. Press **R** to re-align whenever the fabric or pattern moves. |
+| Panels | PICO's Cloud Crystal style, with 56 dp touch targets and a visible keyboard focus ring. |
+| Headset, real fabric, working tailors | Not tested yet. |
+
+Always check measurements, fit, grain and alignment yourself before cutting.
+
+## Build it yourself
+
+You need Unity 6000.6.9f1 with Android Build Support, including the SDK, NDK and OpenJDK.
+
+```powershell
+unity build --profile "Android™" -o ChalkLess.apk
+pico-cli app install --replace ChalkLess.apk
+pico-cli app launch com.platinum04.chalkless
+```
+
+The assistant is off in your own builds unless you deploy the [proxy](proxy/) and add `Assets/ChalkLess/Resources/ChalkLessAssistant.json` with its `url` and `token`. That file is ignored by git. The AI provider's key stays on the server and is never in the APK.
+
+### Tests
 
 ```powershell
 unity test --mode EditMode
 unity test --mode PlayMode
 ```
 
-- **EditMode (183 tests):** drafting recipes, pattern marks, layout, fabric alignment and the garment catalogue. The 17 golden `DefaultDraftSnapshotTests` lock the owner's drafting formulas, so no change can silently alter a pattern.
-- **PlayMode:** a Buba session regression covering the 10 cm test square, Lock gating, nudge invalidation and returning to the same step.
+On 23 December 2026, all 237 EditMode and 10 PlayMode tests passed. Snapshot tests cover the default draft of every style, so a pattern can't change without a test failing.
 
-Emulator runs are recorded with logs and screenshots in [docs/ai-log.md](docs/ai-log.md).
+## How it was built with AI
+
+Awodi Abdulmujeeb makes the decisions. The agents propose, write and check.
+
+- **Claude Code** (Anthropic) and **OpenAI Codex** planned features, wrote code and tests, and checked their work in the emulator. Commits they helped write carry a `Co-Authored-By` line.
+- **PICO CLI**, its agent skills and the PICO Unity MCP tools handled setup, installs, launches, logs and screenshots.
+- **The drafting rules stay with the owner.** Snapshot tests catch any pattern change, and a new draft is only accepted with the owner's approval.
+
+Read the [AI log](docs/ai-log.md) for what was done and how it was checked, the [prompt log](docs/prompt-log.md) for the owner's prompts, and [AGENTS.md](AGENTS.md) for the rules both agents follow.
 
 ## Project layout
 
 | Path | What it holds |
 | --- | --- |
-| [Assets/ChalkLess/Core](Assets/ChalkLess/Core/) | Drafting, construction, layout and alignment maths, independent of Unity and XR |
-| [Assets/ChalkLess/Scripts](Assets/ChalkLess/Scripts/) | The workspace, cutting guide panel, command input (keyboard, pinch, controller) and the hands-free wrist menu, poke and dwell in `UI/GuideHandsFree.cs` |
-| [Assets/ChalkLess/View](Assets/ChalkLess/View/) | The Unity Editor stand-in |
-| [Assets/ChalkLess/Scenes](Assets/ChalkLess/Scenes/) | `ChalkLess.unity`, the scene built for PICO |
-| [Assets/ChalkLess/Tests](Assets/ChalkLess/Tests/) | EditMode tests, including the golden draft snapshots, and the Buba PlayMode regression |
-| [Packages/manifest.json](Packages/manifest.json) | URP, OpenXR, the PICO OS 6 Unity SDK, AR Foundation, XR Interaction Toolkit and XR Hands |
-| [docs](docs/) | The [AI log](docs/ai-log.md), [prompt log](docs/prompt-log.md), [devlog](docs/devlog/), phase plans and design notes |
-| [PROGRESS.md](PROGRESS.md) | Implementation progress and remaining work |
+| [Assets/ChalkLess/Core](Assets/ChalkLess/Core/) | Drafting, layout and alignment maths in plain C# |
+| [Assets/ChalkLess/Scripts](Assets/ChalkLess/Scripts/) | The workspace, panels, input and assistant client |
+| [Assets/ChalkLess/Tests](Assets/ChalkLess/Tests/) | EditMode and PlayMode tests, including the draft snapshots |
+| [proxy](proxy/) | The small Cloudflare Worker between the app and the AI model |
+| [docs](docs/) | Logs, plans, design notes and the [devlog](docs/devlog/) |
 
-## Roadmap
+## Background
 
-| Phase | Scope | State |
-| --- | --- | --- |
-| P0 | Audit of the Quest app | Done |
-| P1 | PICO build running in the emulator | Done |
-| P2 | Placement and alignment | Done |
-| P3 | One command system with keyboard, pedal and hand input | Done; tracked-hand retest in progress |
-| P4 | AI assistant: measurement entry for the tailor to confirm, and step help from the cutting plan, through a proxy | Next |
-| P5 | Cloud Crystal panel styling, focus highlights, demo path | Planned |
-| P6 | Release APK, demo video and submission | Planned |
+ChalkLess began as a Meta Quest app, developed before 18 November 2026. This repository keeps that history. The PICO port and everything after that date was made for the competition.
 
-Submissions close on 1 February 2027.
+## Team
 
-## Built with AI agents
-
-The owner decides; the agents propose, implement and verify.
-
-- **Claude Code** (Anthropic) and **OpenAI Codex**: planning, implementation, tests and emulator verification. Every commit an agent helped write carries a `Co-Authored-By` trailer.
-- **PICO CLI** with its agent skills and the PICO Unity MCP tools: setup, builds, install, launch, logs, screenshots and emulator control.
-- Shared rules for both agents are in [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md). Each phase is logged in [docs/ai-log.md](docs/ai-log.md), and owner prompts in [docs/prompt-log.md](docs/prompt-log.md).
-- Drafting formulas and pattern data belong to the owner. Golden snapshot tests keep the agents from changing them.
+- Awodi Abdulmujeeb, Nigeria
+- Abdulmaliq Jinad, Canada (team representative)
 
 ## License
 
-ChalkLess Unity is licensed under the [MIT License](LICENSE). Copyright © 2026 Awodi Abdulmujeeb.
+ChalkLess is released under the [MIT License](LICENSE). Copyright © 2026 Awodi Abdulmujeeb.
+
+Unity packages, the PICO SDK, the Unity XR Interaction Toolkit samples and TextMesh Pro keep their own licenses. The bundled Liberation Sans font uses the [SIL Open Font License](<Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt>).
