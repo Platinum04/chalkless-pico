@@ -114,9 +114,10 @@ namespace ChalkLess
             instruction.text = workspace.GuideInstruction;
             legend.text = workspace.GuideLegend;
             alignmentNotice.text = workspace.AlignmentNotice;
+            legend.color = alignmentNotice.color = workspace.DriftWarning ? ChalkLessTheme.Warning : ChalkLessTheme.TextSecondary;
             realign.gameObject.SetActive(!workspace.IsReferencePreview);
             bool allowPanelNavigation = desktop || workspace.CanUseGuideGestures;
-            next.interactable = allowPanelNavigation && workspace.CanAdvance;
+            next.interactable = allowPanelNavigation && workspace.CanAdvance && !workspace.DriftWarning;
             back.interactable = allowPanelNavigation;
             nextLabel.text = workspace.NextCaption;
             backHold.fillAmount = workspace.PinchBackProgress;
