@@ -95,10 +95,11 @@ namespace ChalkLess
             : "Locked • square checked, pattern steady. Press R if the fabric itself moves.";
 
         /// <summary>
-        /// The XRI starter rig turns and slides the view with the controller stick, which would carry the pattern off
-        /// the real fabric. The tailor walks around the table instead.
+        /// The XRI starter rig turns and slides the view with the controller stick and jumps with the A button, which is
+        /// also Next in the guide. Either would carry the pattern off the real fabric, and with gravity off a jump never
+        /// comes back down. The tailor walks around the table instead.
         /// </summary>
-        public static void StopStickMovement(GameObject rig)
+        public static void StopControllerMovement(GameObject rig)
         {
             foreach (var move in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement.ContinuousMoveProvider>(true))
                 move.enabled = false;
@@ -106,6 +107,8 @@ namespace ChalkLess
                 turn.enabled = false;
             foreach (var turn in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning.SnapTurnProvider>(true))
                 turn.enabled = false;
+            foreach (var jump in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump.JumpProvider>(true))
+                jump.enabled = false;
         }
 
         private void WatchForDrift()
@@ -619,7 +622,7 @@ namespace ChalkLess
                 // the table vanishes overhead (seen in the PICO emulator). The tailor stands still.
                 foreach (var gravity in rig.GetComponentsInChildren<UnityEngine.XR.Interaction.Toolkit.Locomotion.Gravity.GravityProvider>(true))
                     gravity.useGravity = false;
-                StopStickMovement(rig.gameObject);
+                StopControllerMovement(rig.gameObject);
                 EnablePassthrough(rig.Camera);
                 StartCoroutine(PlaceTableInFrontOfUser(rig.Camera.transform));
             }
