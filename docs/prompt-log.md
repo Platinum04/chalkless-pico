@@ -510,3 +510,9 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > okay , now lets add to devpost , do i need to add  it to youtube first ?? , noel ets push to github , push whats neccessary to devpost and whats our leaderboard stand ??
 
 > and if you  need to use browser for devpost or yt , use my chrome , for discord use the app
+
+> its a new project isnt it ?? i have th pico dev account too , what else do you need
+
+> see chalckless was first on lens for spectacle , then i built a quest/vr version , then pico version o
+
+> show me to youtube so i can , and yyeah, teh release app , can you use that pattern fit api key here ? if yet go on
