@@ -583,3 +583,12 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Why: the LinkedIn Cloud Crystal post is already listed and counted (12 likes, 4 comments). The other three are still under 10 likes: Threads Cloud Crystal (0 likes, 0 comments), LinkedIn Agbada and Dashiki (2, 0), Threads Agbada and Dashiki (1, 0).
 - One of this week's two places is still free until the reset tonight around 21:00 GMT+1.
 - The likes and comments saved for all six counted posts still match the real numbers, so none were changed.
+
+## Drift warning goes live (2026-12-26)
+
+- Asked: build the drift warning, and commit and push it once the emulator check passes. Also check the leaderboard, socials and Discord.
+- Did (Claude Code, Opus 5.6): new `FabricDriftWatch` measures how far the four fabric corners move in the headset's tracking space after Lock. More than 5 mm for half a second dims the cut line, shows "Stop · The pattern has moved" with the distance, and blocks Next until the tailor re-aligns. After a recentre, or without head tracking, the guide says the position is not verified. No drafting formula or pattern data changed.
+- Verified: EditMode 238/238 with golden snapshots unchanged, PlayMode 12/12 (two new tests in `DriftWarningSceneTests`). APK `build/outputs/drift-warning/ChalkLess.apk`, SHA-256 `d0d4b4c3…1a7120d`. In PICO Emulator 6.3 with `pico-cli` and adb keys: after Lock, tilting the head gave no warning. Turning with the emulator's controller stick (J) slid the pattern, the log read "pattern moved 1087.8 mm since Lock, guide stopped", and Next did nothing. R asked for both corners and the 10 cm square again, then the cut line came back and Next finished the guide. Saved clients are unchanged.
+- Found: (1) The rig from the XRI Starter Assets still turns and moves with the controller stick. A bump on the stick would shift the pattern. The warning now catches it, but switching that movement off would be better. (2) `pico-cli app-function view recenter` is not supported on the emulator image.
+- Untested: small, slow drift in the emulator (only the tests cover the 5 mm limit), the message after a recentre, and any real headset. The app can't see the cloth itself slip.
+- Leaderboard, socials and Discord were read only. Nothing was posted.

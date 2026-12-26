@@ -110,7 +110,7 @@ The emulator can run slowly on a busy computer. Leave about a second between key
 | Keyboard | Checked in the emulator with Buba, from the garment screen to **Cutting complete**. |
 | Hands | Right-hand pinch for Next is confirmed with the emulator's webcam hands. Left-hand pinch, poke, wrist menu and dwell are built but still need testing. |
 | Assistant | Typed measurements and step help work. It runs on Llama 3.3 70B through Cloudflare Workers AI. Voice input is not built. |
-| Drift warning | Not live yet. Press **R** to re-align whenever the fabric or pattern moves. |
+| Drift warning | Works in the emulator. If the pattern moves more than 5 mm in the room after Lock, the cut line dims and Next stops until you re-align. It can't see the cloth itself slip, so press **R** if the fabric moves. |
 | Panels | PICO's Cloud Crystal style, with 56 dp touch targets and a visible keyboard focus ring. |
 | Headset, real fabric, working tailors | Not tested yet. |
 
@@ -135,7 +135,7 @@ unity test --mode EditMode
 unity test --mode PlayMode
 ```
 
-On 23 December 2026, all 237 EditMode and 10 PlayMode tests passed. Snapshot tests cover the default draft of every style, so a pattern can't change without a test failing.
+On 26 December 2026, all 238 EditMode and 12 PlayMode tests passed. Snapshot tests cover the default draft of every style, so a pattern can't change without a test failing.
 
 ## How it was built with AI
 

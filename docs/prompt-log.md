@@ -487,3 +487,13 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > yo whats good , where aare we , lets cook !!!!!
 
 > i thought we are done with lift ready ? , wait for it to finish then we move to pico fully , in the mean tim e, continue pico stuff
+
+> i have close the unity project
+
+> commit and push the drift warning when the emulator check passes , and lets see what we have on leaderboard , socials , and dicsord
+
+> you can access the dicord on my pc , not on chrome , its opend
+
+> will i get claude if i get to teh next badge ??
+
+> so should i ask my team mate to click submit ??  and i can jiust update later ?
