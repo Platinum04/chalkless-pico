@@ -516,3 +516,5 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > see chalckless was first on lens for spectacle , then i built a quest/vr version , then pico version o
 
 > show me to youtube so i can , and yyeah, teh release app , can you use that pattern fit api key here ? if yet go on
+
+> oh , you have not uploaded the video on Yt ?? do that asap , i grant you full access
