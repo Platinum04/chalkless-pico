@@ -609,3 +609,20 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Files (not in git): `build/outputs/demo-video/ChalkLess-demo-1080p.mp4`, `voice-over.txt` with timings, and `make_video.py`, which rebuilds the video from the clips.
 - Verified: checked frames from the start to the end of the video, the caption against the picture in each guide and alignment shot, and that the file plays through without errors. Saved clients are unchanged.
 - Left for the owner: the voice-over and the YouTube upload. The build section uses text cards instead of the terminal footage in the script.
+
+## Share page check (2026-12-26)
+
+- Did (Claude Code, Opus 5.6, scheduled run): checked the portal's Share page and the candidate posts in Chrome. Nothing was added.
+- Why: the LinkedIn Cloud Crystal post is already listed and counted (12 likes, 4 comments). The other three are still under 10 likes: Threads Cloud Crystal (0 likes, 0 comments), LinkedIn Agbada and Dashiki (2, 0), Threads Agbada and Dashiki (1, 0).
+- The week reset on 25 December and no posts have been added since, so both places are free.
+- The likes and comments saved for all six counted posts still match the real numbers, so none were changed.
+
+## Jump off, Devpost draft and leaderboard (2026-12-26)
+
+- Asked: push to GitHub, put what's needed on Devpost, and report where we stand on the leaderboard.
+- Jump fix (Claude Code, Opus 5.6): the XRI starter rig's jump is now off too, so controller A only means Next. `StopStickMovement` became `StopControllerMovement`, and the scene test now covers all four movers.
+- Verified: PlayMode 13/13, EditMode 238/238 with golden snapshots unchanged. APK `build/outputs/jump-off/ChalkLess.apk`, SHA-256 `07bc5ece…8ac35`. In PICO Emulator 6.3, after Lock, two presses of A moved the guide from Shoulder to Sleeve to Side seam. The pattern stayed in place, the panel kept saying "pattern steady" and the log had no drift line. Before the fix, one press moved the pattern 1385.0 mm. Saved clients are unchanged.
+- Devpost draft (edited in the owner's Chrome, not submitted): new story text from `docs/devpost-description.md`, six captioned pictures and a thumbnail from the demo video, "Emulator Project" chosen, and the drift warning added to the port answer. Only the YouTube link is missing.
+- Left for the owner: whether ChalkLess counts as a new project or a port. The README says the Quest app was developed before 18 November, but the first commit in both repos is 19 November. The category on Devpost still says "Best XR App Port", which the rules have since split up.
+- Leaderboard: 530 points, joint 6th. Most viral 5th (16). Commits 15th (114, before today's last pushes). Discord joint 4th (26 messages, 1 office hour).
+- Untested: any real headset.
