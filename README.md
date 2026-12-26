@@ -159,7 +159,7 @@ Read the [AI log](docs/ai-log.md) for what was done and how it was checked, the 
 
 ## Background
 
-ChalkLess began as a Meta Quest app, developed before 18 November 2026. This repository keeps that history. The PICO port and everything after that date was made for the competition.
+ChalkLess started as a [Lens for Snap Specs](https://github.com/Platinum04/chalkless-lens) on 17 November 2026, the day before the competition opened. We rebuilt it in Unity for Meta Quest from 19 November, and started the PICO port on 2 December. This repository keeps the Unity history from its first commit.
 
 ## Team
 

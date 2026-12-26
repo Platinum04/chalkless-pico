@@ -626,3 +626,10 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Left for the owner: whether ChalkLess counts as a new project or a port. The README says the Quest app was developed before 18 November, but the first commit in both repos is 19 November. The category on Devpost still says "Best XR App Port", which the rules have since split up.
 - Leaderboard: 530 points, joint 6th. Most viral 5th (16). Commits 15th (114, before today's last pushes). Discord joint 4th (26 messages, 1 office hour).
 - Untested: any real headset.
+
+## Port, not a new project (2026-12-26)
+
+- Asked: is it a new project, and what else is needed for Devpost. The owner then confirmed the order: Lens for Snap first, then Quest, then PICO.
+- Found (Claude Code, Opus 5.6): the public `chalkless-lens` repo already had all 16 styles working on 17 November, the day before the competition opened. The first Unity commit is 19 November and the PICO port starts on 2 December. The rules treat that as an existing project ported from another XR platform.
+- Did: corrected the README, which said the Quest app was developed before 18 November. On the Devpost draft, replaced the old "Best XR App Port" with "Best XR Productivity & Tools Port: Emulator Project" and corrected the origin in the story and the port answer. Not submitted.
+- Not changed: `CLAUDE.md` and `AGENTS.md` still say the history before 18 November is the Quest app.

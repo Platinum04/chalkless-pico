@@ -19,7 +19,7 @@ We wanted to keep the part that matters, the tailor's skill and their drafting r
 The app ships with 16 styles, led by West African garments: Buba, Agbada, Dashiki, kaftans and the Bubu gown, plus trousers, dresses, a suit, a blazer, a corset and a wrap skirt. Buba is our reference draft. The other 15 work from start to finish in the app, but a tailor still needs to check them before anyone cuts good fabric.
 
 ## What we added for PICO
-ChalkLess started as a Meta Quest app. For PICO we:
+ChalkLess started as a Lens for Snap Specs. We rebuilt it in Unity for Meta Quest, then ported it to PICO. For PICO we:
 - moved it to PICO OS 6 and took out every Meta package
 - rebuilt the panels in PICO's Cloud Crystal style
 - added two-corner alignment, the 10 cm test square, Lock and the drift warning
@@ -54,7 +54,7 @@ Porting is mostly about input. Drawing the pattern was the easy part. Making it 
 - Print-ready 1:1 PDF export for tailors who still want paper.
 
 ## Track and awards
-Unity track, Emulator Project. We'd like to be considered for the Honorable Mentions, Best Use of Agentic Workflow, Best Use of Frontier Models and Most Viral on Social.
+Unity track, Emulator Project. We'd like to be considered for the Honorable Mentions, Best XR Productivity & Tools Port, Best Use of Agentic Workflow, Best Use of Frontier Models and Most Viral on Social.
 
 ## Team
 - Abdulmaliq Jinad, Canada (team representative)
