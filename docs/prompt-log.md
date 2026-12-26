@@ -508,3 +508,5 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > can you record a clean demo video please ?
 
 > okay , now lets add to devpost , do i need to add  it to youtube first ?? , noel ets push to github , push whats neccessary to devpost and whats our leaderboard stand ??
+
+> and if you  need to use browser for devpost or yt , use my chrome , for discord use the app
