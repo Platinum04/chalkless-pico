@@ -642,3 +642,10 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Verified in PICO Emulator 6.3: installs, launches, aligns, locks and steps through the guide, with no drift line and no crash. The assistant panel says it is not set up in this build. Saved clients are unchanged.
 - Not done: the PatternFit key was not used. It has been in a public repo's history since March 2026, so it counts as leaked and should be deleted. A new key could be used on the proxy instead.
 - Untested: any real headset.
+
+## Submitted on Devpost (2026-12-26)
+
+- Abdulmaliq Jinad, the team representative in Canada, pressed Submit. The project page: https://devpost.com/software/chalkless-mixed-reality-pattern-cutting-for-tailors
+- Checked (Claude Code, Opus 5.6, read only, in the owner's Chrome): Devpost shows "Submitted" and 5 of 5 steps done. Both team members are listed. The video, the pictures, the port category, Emulator Project, and the repo and APK links are as saved, and the public links open. Nothing was changed.
+- The entry can still be edited until 1 February 2027. The APK behind the link must stay unchanged after that until winners are announced.
+- Points: 535, joint 6th. The +100 for submitting is not counted yet. Commits 14th (123).

@@ -518,3 +518,7 @@ Result: Claude summarised P1–P3 status and proposed the emulator keyboard-deli
 > show me to youtube so i can , and yyeah, teh release app , can you use that pattern fit api key here ? if yet go on
 
 > oh , you have not uploaded the video on Yt ?? do that asap , i grant you full access
+
+> malik have made submission on devpost o
+
+> push the logs to github , and do we have any post on any socials ???
