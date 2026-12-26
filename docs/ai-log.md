@@ -561,3 +561,25 @@ The owner's exact prompts are in [prompt-log.md](prompt-log.md), from 2026-12-03
 - Did (Claude Code, Opus 5.6): when the assistant answers, focus now goes to Fill form. If there is nothing to fill, or the request failed, it goes back to Read. Ask in the guide uses the same code and returns to Ask. If the tailor has moved to another control, or last used a pinch, nothing is selected for them. Fill form still needs its own press.
 - Verified: PlayMode 10/10 (one new test in `PanelSafetySceneTests`, which never contacts the real assistant), EditMode 237/237 with golden snapshots unchanged. APK `build/outputs/read-focus/ChalkLess.apk`, SHA-256 `8eed19b6…8ac55a`. In the emulator with `pico-cli` and adb keys: Read, then Enter on Fill form set Neck 41, Shoulder 47 and Top length 72 and left Chest and Sleeve length alone. With Wi-Fi off, the focus came back to Read. Saved clients are unchanged.
 - Untested: Ask in the guide in the emulator, and hand input.
+
+## Share page check (2026-12-24)
+
+- Did (Claude Code, Opus 5.6, scheduled run): checked the portal's Share page and the four candidate posts in Chrome. Nothing was added.
+- Why: the LinkedIn Cloud Crystal post is already listed and counted (12 likes, 4 comments), and it uses one of this week's two places. The other three are under 10 likes: Threads Cloud Crystal (0 likes, 0 comments), LinkedIn Agbada and Dashiki (2, 0), Threads Agbada and Dashiki (1, 0).
+- The likes and comments saved for all six counted posts still match the real numbers, so none were changed.
+- Seen on the page: two comment entries from 22 Dec are marked "Not counted" because the team could not find the comments from the links.
+
+## README rewrite and licence fix (2026-12-24)
+
+- Asked: what is left besides filming, then rewrite the README and fix the licence file.
+- Did (Claude Code, Opus 5.6): rewrote the README to match the app today (all 16 styles, assistant, controls, status, tests, team) with three new emulator pictures cropped from existing captures. Removed a leftover line about "Snap Inc." packages from `LICENSE`, so it is the plain MIT text. The README now covers third-party licences.
+- Found: (1) The old judge steps started with Resume guide, which only appears after a guide has been saved, so they fail on a fresh install. The new steps start from Buba. (2) The public `v0.5.0-interim` APK was built from a clean worktree without `ChalkLessAssistant.json`, so its assistant says it is not set up. The final release must include that file.
+- Verified: README file links, style names, commands and keys checked against the repo, the code and CLI help. The keys come from the 23 December practice run. No code changed, so no tests were run.
+- Untested: the new judge steps on a fresh install in the emulator.
+
+## Share page check (2026-12-25)
+
+- Did (Claude Code, Opus 5.6, scheduled run): checked the portal's Share page and the four candidate posts in Chrome. Nothing was added.
+- Why: the LinkedIn Cloud Crystal post is already listed and counted (12 likes, 4 comments). The other three are still under 10 likes: Threads Cloud Crystal (0 likes, 0 comments), LinkedIn Agbada and Dashiki (2, 0), Threads Agbada and Dashiki (1, 0).
+- One of this week's two places is still free until the reset tonight around 21:00 GMT+1.
+- The likes and comments saved for all six counted posts still match the real numbers, so none were changed.
